@@ -178,8 +178,9 @@ local function object_for(manifest)
 	local id = manifest.id
 	local plugin = { id = id, version = manifest.version, settings = settings_of(manifest), folder = manifest.folder }
 	function plugin.log(line, ...) loader.log(id .. ": " .. tostring(line), ...) end
-	-- plugin.say("中文 %s", "English %s", 值)，按游戏语言取一种。只写一种语言的插件用不到它
-	plugin.say, plugin.pick = say, text.pick
+	-- plugin.say("中文 %s", "English %s", 值) 按游戏语言取一种。显示在画面上的中文再过一遍
+	-- plugin.spaced，游戏的中文字库才有字距
+	plugin.say, plugin.pick, plugin.spaced = say, text.pick, text.spaced
 	-- 给别的插件用的接口
 	function plugin.provide(api) loader.apis[id] = api end
 	function plugin.use(other)

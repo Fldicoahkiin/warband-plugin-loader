@@ -154,7 +154,7 @@ function M.dress(agent, name)
 	local card = M.card(name)
 	for id, own in pairs(card.map) do game.agent_set_personal_animation(agent, id, own) end
 	game.agent_set_animation(agent, card.ids[card.uses.stand], 0)
-	dressed[agent] = { card = card, last = nil }
+	dressed[agent] = { card = card, last = {} }
 	return card
 end
 
@@ -239,20 +239,22 @@ local function crossed(events, from, to, call)
 end
 M.crossed = crossed
 
-local function follow(agent, who)
-	local action, progress = M.playing(agent)
-	local last = who.last
-	who.last = action and { action = action, progress = progress }
-	if not action then return end
+-- 两个通道分开看：人形生物的攻击在 1 号通道，腿在 0 号
+local function follow(agent, who, channel)
+	local action, progress = M.playing(agent, channel)
+	local last = who.last[channel]
+	who.last[channel] = action and { action = action, progress = progress }
 	local card = who.card
+	if last and last.action ~= action then tell(agent, card, last.action .. ":end", last.action) end
+	if not action then return end
+	local events = (card.actions[action] or {}).events
 	if not last or last.action ~= action then
-		if last then tell(agent, card, last.action .. ":end", last.action) end
 		tell(agent, card, action .. ":start", action)
-		crossed(card.actions[action].events, -1, progress, function(event) tell(agent, card, event, action) end)
+		crossed(events, -1, progress, function(event) tell(agent, card, event, action) end)
 		return
 	end
 	if progress < last.progress then tell(agent, card, action .. ":loop", action) end
-	crossed(card.actions[action].events, last.progress, progress, function(event) tell(agent, card, event, action) end)
+	crossed(events, last.progress, progress, function(event) tell(agent, card, event, action) end)
 end
 
 ---------------------------------------------------------------- 命中
@@ -362,14 +364,17 @@ end
 local strikes = {}
 -- 播放一个动作，在进度 from～to 之间用指定骨骼打人，每人只挨一次。
 -- options: action, bones, damage, from, to, radius, item, any, hit(victim, bone, at) 返回数字可以改伤害
+-- channel 是放在哪个通道。人形生物默认用 1，只动上半身，可以边走边打；其他生物用 0，全身一起动。
 function M.strike(agent, options)
-	M.play(agent, options.action)
-	strikes[agent] = { options = options, skip = {}, started = false }
+	local card = M.kind(agent)
+	local channel = options.channel or card and card.split and 1 or 0
+	M.play(agent, options.action, channel)
+	strikes[agent] = { options = options, skip = {}, started = false, channel = channel }
 end
 
 local function swing(agent, strike)
 	local options = strike.options
-	local action, progress = M.playing(agent)
+	local action, progress = M.playing(agent, strike.channel)
 	if action ~= options.action then
 		if strike.started or strike.waited then strikes[agent] = nil end
 		strike.waited = true
@@ -465,7 +470,10 @@ end
 plugin.on_mission_frame(function()
 	for agent, who in pairs(dressed) do
 		if (game.agent_is_active(agent)) then
-			if next(listeners) then follow(agent, who) end
+			if next(listeners) then
+				follow(agent, who, 0)
+				follow(agent, who, 1)
+			end
 		else
 			dressed[agent], strikes[agent], muted[agent] = nil, nil, nil
 		end
