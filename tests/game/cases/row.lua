@@ -1,5 +1,5 @@
 -- 把说明文件夹里的全部生物排成一排，用来比较外观。
-local creatures = dofile("creatures.lua")
+local creatures = LOADER.apis.creatures
 return function(lab)
 	local names = {}
 	for file in lsdir("creatures") do
@@ -10,14 +10,13 @@ return function(lab)
 	lab.log("creatures: %s", table.concat(names, " "))
 	for i, name in ipairs(names) do
 		lab.at(1 + i * 0.2, function()
-			local card = creatures.load(name)
+			local card = creatures.card(name)
 			game.troop_set_type(3, card.race)
 			local pos = game.preg[61]
 			pos.o.x, pos.o.y = lab.origin.x + (i - (#names + 1) / 2) * 2.2, lab.origin.y + 8
 			game.preg[62] = pos
 			game.set_spawn_position(62)
 			game.spawn_agent(3)
-			creatures.dress(game.reg[0], name)
 		end)
 	end
 	lab.at(5, function() lab.look({ x = lab.origin.x, y = lab.origin.y + 8, z = lab.origin.z }, 8, 1.6, 180) end)

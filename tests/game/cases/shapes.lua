@@ -1,7 +1,7 @@
 -- 外来模型的表情：按形变帧变形，同时照常播放骨骼动作。
-local creatures = dofile("creatures.lua")
+local creatures = LOADER.apis.creatures
 return function(lab)
-	local card = creatures.load("robot")
+	local card = creatures.card("robot")
 	local agent
 	lab.at(1, function()
 		game.troop_set_type(3, card.race)
@@ -11,7 +11,6 @@ return function(lab)
 		game.set_spawn_position(62)
 		game.spawn_agent(3)
 		agent = game.reg[0]
-		creatures.dress(agent, "robot")
 		lab.look(pos.o, 3, 1.6, 0)
 	end)
 	lab.at(3, function() lab.shot("0rest") end)

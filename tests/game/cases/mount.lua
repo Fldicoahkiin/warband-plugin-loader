@@ -1,7 +1,7 @@
 -- 外来骨架的坐骑：换骨架、骑手的位置、能不能跑。
-local creatures = dofile("creatures.lua")
+local creatures = LOADER.apis.creatures
 return function(lab)
-	local card = creatures.load("fox")
+	local card = creatures.card("fox")
 	local rider, horse
 	local items = {}
 	local n = 0
@@ -25,7 +25,6 @@ return function(lab)
 		rider = game.reg[0]
 		horse = game.agent_get_horse(0, rider)
 		lab.log("rider %d horse %d", rider, horse)
-		if horse >= 0 then creatures.dress(horse, "fox") end
 	end)
 	lab.at(3, function() game.agent_get_position(61, rider); lab.look(game.preg[61].o, 5, 1.5, 90) end)
 	lab.at(3.6, function()

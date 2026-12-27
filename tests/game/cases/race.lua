@@ -1,12 +1,12 @@
 -- 外来骨架的种族能不能生成、显示、播放动作、取到骨骼坐标。
-local creatures = dofile("creatures.lua")
+local creatures = LOADER.apis.creatures
 return function(lab)
 	local names = { "fox", "robot", "xbot", "soldier" }
 	local agents = {}
 	local function spot(i) return { x = lab.origin.x + (i - 2.5) * 6, y = lab.origin.y + 8, z = lab.origin.z } end
 	for i, name in ipairs(names) do
 		lab.at(1 + i * 0.3, function()
-			local card = creatures.load(name)
+			local card = creatures.card(name)
 			game.troop_set_type(3, card.race)
 			local pos = game.preg[61]
 			pos.o.x, pos.o.y = spot(i).x, spot(i).y
@@ -14,7 +14,6 @@ return function(lab)
 			game.set_spawn_position(62)
 			game.spawn_agent(3)
 			agents[name] = game.reg[0]
-			creatures.dress(agents[name], name)
 			lab.log("%s: race %d, agent %d", name, card.race, agents[name])
 		end)
 		local start = 3 + i * 2
@@ -23,7 +22,7 @@ return function(lab)
 			lab.look(game.preg[61].o, 4, 1.5, 150)
 		end)
 		lab.at(start + 0.7, function() lab.shot(name .. "-1stand") end)
-		lab.at(start + 0.9, function() creatures.play(agents[name], name, creatures.load(name).uses.run or creatures.load(name).uses.walk) end)
+		lab.at(start + 0.9, function() creatures.play(agents[name], creatures.card(name).uses.run or creatures.card(name).uses.walk) end)
 		lab.at(start + 1.3, function() lab.shot(name .. "-2run") end)
 	end
 	lab.at(13, function()

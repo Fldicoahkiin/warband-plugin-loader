@@ -1,7 +1,7 @@
 -- 引擎行为：钩子单槽、播放进度、受击胶囊、骨骼转动、寻路走动、死亡，以及逐帧移动场景物件的耗时。
-local creatures = dofile("creatures.lua")
+local creatures = LOADER.apis.creatures
 return function(lab)
-	local card = creatures.load("fox")
+	local card = creatures.card("fox")
 	local fox
 	game.set_fixed_point_multiplier(1000)
 
@@ -28,10 +28,9 @@ return function(lab)
 		game.set_spawn_position(62)
 		game.spawn_agent(3)
 		fox = game.reg[0]
-		creatures.dress(fox, "fox")
 	end)
 
-	lab.at(2, function() creatures.play(fox, "fox", card.uses.walk) end)
+	lab.at(2, function() creatures.play(fox, card.uses.walk) end)
 	local samples = {}
 	lab.frame(function()
 		if fox and lab.time > 2.2 and lab.time < 4.2 then
@@ -50,7 +49,7 @@ return function(lab)
 
 	-- 每根有胶囊的骨骼，从侧面对准胶囊中心发一条射线
 	lab.at(4.5, function()
-		creatures.play(fox, "fox", card.uses.stand)
+		creatures.play(fox, card.uses.stand)
 	end)
 	lab.at(5.2, function()
 		local hits, total, wrong = 0, 0, {}
@@ -79,7 +78,7 @@ return function(lab)
 	end)
 
 	lab.at(5.5, function()
-		local before = creatures.bone(fox, "fox", "b_Head_05").o
+		local before = creatures.bone(fox, "b_Head_05").o
 		local turn = game.pos.new()
 		turn:rotZ(60)
 		game.preg[65] = turn
@@ -87,7 +86,7 @@ return function(lab)
 		lab.before = before
 	end)
 	lab.at(5.8, function()
-		local after = creatures.bone(fox, "fox", "b_Head_05").o
+		local after = creatures.bone(fox, "b_Head_05").o
 		local moved = after:dist(lab.before)
 		lab.log("bone rotation moved the head %.3f m", moved)
 		lab.check("bone rotation", moved > 0.03)

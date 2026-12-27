@@ -259,6 +259,17 @@ test("plugins.txt 决定开关，游戏里的开关优先", function()
 	loader.switch("b", false)
 	equal(boot(files, state).order, { "a" }, "反过来")
 end)
+test("任务里的触发器和每帧函数都能运行", function()
+	local loader, fake = boot({ [P .. "t/plugin.lua"] = "return {}",
+		[P .. "t/main.lua"] = [[local seen = {}
+			game.addTrigger(0, 0, 0, 0, function() return true end, function() seen[#seen + 1] = "后续" end)
+			plugin.on_mission_frame(function() seen[#seen + 1] = "每帧" end)
+			plugin.provide(seen)]] })
+	equal(loader.why, {}, "没有出错")
+	fake.frame(0)
+	fake.frame(1)
+	equal(loader.apis.t, { "后续", "每帧", "每帧" }, "模板 0 两个，模板 1 一个")
+end)
 test("重新加载后只剩新代码的钩子", function()
 	local files = { [P .. "live/plugin.lua"] = "return {}", [P .. "live/main.lua"] = "game.hookScript('s', function(x) return x + 1 end); game.addTrigger(0,0,0,0,function() ticks = (ticks or 0) + 1; plugin.provide(ticks) end)" }
 	local loader, fake = boot(files)

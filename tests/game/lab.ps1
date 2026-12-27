@@ -39,11 +39,14 @@ try {
     Copy-Item $Opcodes "$lua\msfiles\header_operations.py" -Force
     Copy-Item "$PSScriptRoot\lab.lua" "$lua\lab.lua" -Force
     Copy-Item $Case "$lua\case.lua" -Force
-    Copy-Item "$PSScriptRoot\..\..\plugins\creatures\creatures.lua" $lua -Force
+    # 与玩家的安装方式相同：加载器和插件放在游戏根目录，模组里只有一行
+    $repo = Resolve-Path "$PSScriptRoot\..\.."
+    robocopy "$repo\plugins" "$GameDir\plugins" /E /NFL /NDL /NJH /NJS | Out-Null
+    robocopy "$repo\loader" "$GameDir\plugins\loader" /E /NFL /NDL /NJH /NJS | Out-Null
     if (Test-Path $log) { Clear-Content $log }
     $plain = New-Object Text.UTF8Encoding $false
     [IO.File]::WriteAllText("$lua\lab_config.lua", "return { template = `"$Template`", scene = $Scene, seconds = $Seconds, arch = `"$Arch`" }`n", $plain)
-    if (-not $KeepLua) { [IO.File]::WriteAllText("$lua\main.lua", "dofile(`"lab.lua`")`n", $plain) }
+    if (-not $KeepLua) { [IO.File]::WriteAllText("$lua\main.lua", "dofile(`"../../../plugins/loader/init.lua`")`ndofile(`"lab.lua`")`n", $plain) }
     $settings = Join-Path $Out 'config'
     New-Item -ItemType Directory -Force $settings | Out-Null
     [IO.File]::WriteAllText("$settings\rgl_config.ini", "[General]`r`nbFirstRun=false`r`nbSuppressScriptErrors=false`r`nbSuppressWarnings=false`r`n")
@@ -109,6 +112,7 @@ catch { Say "ERROR $($_.Exception.Message)" }
 finally {
     if ($game -and -not $game.HasExited) { Stop-Process -Id $game.Id -Force; $game.WaitForExit() }
     if (Test-Path $log) { Get-Content -LiteralPath $log -Encoding UTF8 | ForEach-Object { Say $_ } }
+    if (Test-Path "$lua\plugins.log") { Get-Content "$lua\plugins.log" -Encoding UTF8 | ForEach-Object { Say "plugins: $_" } }
     $rgl = Join-Path $GameDir 'rgl_log.txt'
     if (Test-Path $rgl) { Get-Content $rgl | Select-String -Pattern 'error|warning|unable|cannot|missing|invalid' | Where-Object { $_ -notmatch 'Duplicate language|SetFile|could not process line' } | Select-Object -Last 25 | ForEach-Object { Say "rgl: $_" } }
 }

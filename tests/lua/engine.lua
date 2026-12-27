@@ -7,7 +7,10 @@ function M.new()
 	local game = { script = setmetatable({}, { __index = function(_, name) return name end }) }
 	function game.hookScript(id, call) hooks[id] = call end
 	function game.hookOperation(id, call) operations[id] = call end
-	function game.addTrigger(template, check, delay, rearm, condition, consequence)
+	function game.addTrigger(template, check, delay, rearm, condition, ...)
+		-- 引擎不接受显式传入的 nil
+		assert(select("#", ...) == 0 or type(...) == "function", "arg 6 must have type LUA_TFUNCTION")
+		local consequence = ...
 		triggers[#triggers + 1] = { template = template, condition = condition, consequence = consequence }
 		return #triggers - 1
 	end

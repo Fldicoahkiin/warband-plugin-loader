@@ -152,6 +152,8 @@ function M.new(game, options)
 		end
 	end
 	function game.addTrigger(template, check, delay, rearm, condition, consequence)
+		-- 引擎不接受显式传入的 nil
+		if not consequence then return raw.trigger(template, check, delay, rearm, guard(condition, false)) end
 		return raw.trigger(template, check, delay, rearm, guard(condition, false), guard(consequence))
 	end
 	if raw.item then
