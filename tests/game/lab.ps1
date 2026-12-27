@@ -1,0 +1,116 @@
+﻿<#
+.SYNOPSIS
+  在真实游戏里跑一个用例：准备模组、启动、进场景、截图、收日志。
+.DESCRIPTION
+  需要登录的桌面会话。运行期间会占用鼠标、键盘和屏幕。已有战团在运行时拒绝启动。
+  返回 0 全部通过，1 有失败，2 没有跑完。
+#>
+[CmdletBinding()]
+param(
+    [Parameter(Mandatory)] [string] $GameDir,
+    [Parameter(Mandatory)] [string] $Module,
+    [Parameter(Mandatory)] [string] $Case,
+    [Parameter(Mandatory)] [string] $Opcodes,
+    [Parameter(Mandatory)] [string] $Out,
+    [ValidateSet('x64', 'x86')] [string] $Arch = 'x64',
+    [string] $Template = 'mst_ai_training',
+    [int] $Scene = 4,
+    [int] $Seconds = 40,
+    [double[]] $NewGame = @(0.144, 0.414),
+    [switch] $KeepLua
+)
+$ErrorActionPreference = 'Stop'
+. "$PSScriptRoot\input.ps1"
+Add-Type -AssemblyName System.Drawing
+Add-Type 'using System; using System.Runtime.InteropServices; public static class LabWindow { [DllImport("user32.dll")] public static extern bool PrintWindow(IntPtr window, IntPtr canvas, uint flags); }'
+$name = [IO.Path]::GetFileNameWithoutExtension($Case)
+$lua = Join-Path $GameDir "Modules\$Module\lua"
+$log = "$lua\lab.log"
+$exe = Join-Path $GameDir $(if ($Arch -eq 'x64') { 'mb_warband_wse2_x64.exe' } else { 'mb_warband_wse2.exe' })
+New-Item -ItemType Directory -Force $Out, "$lua\msfiles" | Out-Null
+$report = "$Out\$name-$Arch.txt"
+function Say([string] $Text) { Add-Content -LiteralPath $report -Value $Text -Encoding UTF8 }
+Get-ChildItem $Out -Filter "$name-*.png" | Move-Item -Destination (New-Item -ItemType Directory -Force "$Out\old") -Force
+Set-Content -LiteralPath $report -Value "$name $Arch $(Get-Date -Format s)" -Encoding UTF8
+
+$game = $null; $status = 2
+try {
+    if (Get-Process mb_warband* -ErrorAction SilentlyContinue) { throw '战团正在运行，先退出。' }
+    Copy-Item $Opcodes "$lua\msfiles\header_operations.py" -Force
+    Copy-Item "$PSScriptRoot\lab.lua" "$lua\lab.lua" -Force
+    Copy-Item $Case "$lua\case.lua" -Force
+    Copy-Item "$PSScriptRoot\..\..\plugins\creatures\creatures.lua" $lua -Force
+    if (Test-Path $log) { Clear-Content $log }
+    $plain = New-Object Text.UTF8Encoding $false
+    [IO.File]::WriteAllText("$lua\lab_config.lua", "return { template = `"$Template`", scene = $Scene, seconds = $Seconds, arch = `"$Arch`" }`n", $plain)
+    if (-not $KeepLua) { [IO.File]::WriteAllText("$lua\main.lua", "dofile(`"lab.lua`")`n", $plain) }
+    $settings = Join-Path $Out 'config'
+    New-Item -ItemType Directory -Force $settings | Out-Null
+    [IO.File]::WriteAllText("$settings\rgl_config.ini", "[General]`r`nbFirstRun=false`r`nbSuppressScriptErrors=false`r`nbSuppressWarnings=false`r`n")
+    $game = Start-Process $exe -WorkingDirectory $GameDir -PassThru -ArgumentList "--module $Module --no-intro --config-path `"$settings\\`""
+
+    function Read-Log {
+        if (-not (Test-Path -LiteralPath $log)) { return '' }
+        $stream = [IO.File]::Open($log, 'Open', 'Read', 'ReadWrite')
+        try { (New-Object IO.StreamReader($stream, [Text.Encoding]::UTF8)).ReadToEnd() } finally { $stream.Dispose() }
+    }
+    function Assert-Running {
+        if ($game.HasExited) { throw "游戏退出了，代码 $($game.ExitCode)" }
+        $game.Refresh()
+        if ($game.MainWindowTitle -eq 'Critical Error') { throw '引擎报错退出，原因见下面的 rgl 日志' }
+    }
+    function Wait-Log([string] $Pattern, [int] $Timeout) {
+        $until = (Get-Date).AddSeconds($Timeout)
+        while ((Get-Date) -lt $until) {
+            if ((Read-Log) -match $Pattern) { return $true }
+            Assert-Running
+            Start-Sleep -Milliseconds 250
+        }
+        return $false
+    }
+    function Save-Window([string] $Path) {
+        $rect = New-Object GameInput+Rect
+        $game.Refresh()
+        [void][GameInput]::GetClientRect($game.MainWindowHandle, [ref] $rect)
+        $image = New-Object Drawing.Bitmap $rect.Right, $rect.Bottom
+        $draw = [Drawing.Graphics]::FromImage($image)
+        # 让窗口自己画到位图上，盖在上面的其他窗口不会进入截图
+        $canvas = $draw.GetHdc()
+        [void][LabWindow]::PrintWindow($game.MainWindowHandle, $canvas, 3)
+        $draw.ReleaseHdc($canvas)
+        $image.Save($Path, [Drawing.Imaging.ImageFormat]::Png)
+        $draw.Dispose(); $image.Dispose()
+    }
+
+    if (-not (Wait-Log 'LAB ready' 90)) { throw '脚本没有加载' }
+    Start-Sleep 5
+    Set-GameFront $game
+    Send-GameClick $game $NewGame[0] $NewGame[1]; Start-Sleep 5
+    for ($i = 0; $i -lt 10 -and -not (Wait-Log 'LAB skipped' 2); $i++) { Send-GameClick $game 0.333 0.668 }
+    for ($i = 0; $i -lt 8 -and -not (Wait-Log 'LAB map' 2); $i++) { Send-GameKey $game 0x39 800 }
+    if (-not (Wait-Log 'LAB mission' 60)) { Save-Window "$Out\$name-stuck.png"; throw '没有进入场景' }
+    $shots = 0; $until = (Get-Date).AddSeconds($Seconds + 40)
+    while ((Get-Date) -lt $until) {
+        $text = Read-Log
+        $wanted = [regex]::Matches($text, 'SHOT (\S+)')
+        while ($shots -lt $wanted.Count) {
+            Start-Sleep -Milliseconds 120
+            Save-Window "$Out\$name-$($wanted[$shots].Groups[1].Value).png"; $shots++
+        }
+        if ($text -match 'LAB RESULT (\d+) passed, (\d+) failed') {
+            $status = if ([int] $Matches[1] -gt 0 -and $Matches[2] -eq '0') { 0 } else { 1 }
+            break
+        }
+        Assert-Running
+        Start-Sleep -Milliseconds 100
+    }
+}
+catch { Say "ERROR $($_.Exception.Message)" }
+finally {
+    if ($game -and -not $game.HasExited) { Stop-Process -Id $game.Id -Force; $game.WaitForExit() }
+    if (Test-Path $log) { Get-Content -LiteralPath $log -Encoding UTF8 | ForEach-Object { Say $_ } }
+    $rgl = Join-Path $GameDir 'rgl_log.txt'
+    if (Test-Path $rgl) { Get-Content $rgl | Select-String -Pattern 'error|warning|unable|cannot|missing|invalid' | Where-Object { $_ -notmatch 'Duplicate language|SetFile|could not process line' } | Select-Object -Last 25 | ForEach-Object { Say "rgl: $_" } }
+}
+Say "EXIT $status"
+exit $status
