@@ -5,6 +5,7 @@
 --
 -- 接口见 docs/creatures.md。所有函数都接受引擎的 agent 编号，生物由它的种族或坐骑物品认出来。
 local geometry = dofile("geometry.lua")
+local say = plugin.say
 local M = { version = 1 }
 local CARDS = "creatures"
 
@@ -45,7 +46,7 @@ end
 local actions, names = read_actions()
 local items = numbered("../item_kinds1.txt", "itm_")
 
-function M.action(name) return actions[name] or error("动作表里没有 " .. tostring(name), 2) end
+function M.action(name) return actions[name] or error(say("动作表里没有 %s", "no action %s in actions.txt", tostring(name)), 2) end
 
 ---------------------------------------------------------------- 生物说明
 
@@ -101,7 +102,7 @@ local function replacement(card, use)
 end
 
 local function prepare(card)
-	assert(card.format == 1, "不认识的说明文件版本 " .. tostring(card.format))
+	assert(card.format == 1, say("不认识的说明文件版本 %s", "unknown file version %s", tostring(card.format)))
 	card.uses = card.uses or {}
 	for use, action in pairs(guess(card)) do card.uses[use] = card.uses[use] or action end
 	card.ids, card.at = {}, {}
@@ -134,7 +135,7 @@ for name in lsdir(CARDS) or function() end do
 	if id then prepare(dofile(CARDS .. "/" .. name)) end
 end
 
-function M.card(name) return cards[name] or error("没有生物 " .. tostring(name), 2) end
+function M.card(name) return cards[name] or error(say("没有生物 %s", "no creature %s", tostring(name)), 2) end
 function M.list()
 	local out = {}
 	for name in pairs(cards) do out[#out + 1] = name end
@@ -191,8 +192,8 @@ function M.playing(agent, channel)
 end
 
 function M.play(agent, action, channel)
-	local card = M.kind(agent) or error("agent " .. tostring(agent) .. " 不是外来生物", 2)
-	game.agent_set_animation(agent, card.ids[action] or error(card.name .. " 没有动作 " .. tostring(action), 2), channel or 0)
+	local card = M.kind(agent) or error(say("agent %s 不是外来生物", "agent %s is not an imported creature", tostring(agent)), 2)
+	game.agent_set_animation(agent, card.ids[action] or error(say("%s 没有动作 %s", "%s has no action %s", card.name, tostring(action)), 2), channel or 0)
 end
 
 -- 骨骼在场景里的位置和朝向，返回 game.pos
@@ -200,7 +201,7 @@ function M.bone(agent, bone)
 	if type(bone) == "string" then
 		local card = M.kind(agent)
 		local info = card and card.bones[bone]
-		bone = info and info.id or error("没有骨骼 " .. bone, 2)
+		bone = info and info.id or error(say("没有骨骼 %s", "no bone %s", bone), 2)
 	end
 	game.agent_get_bone_position(64, agent, bone, 1)
 	return game.preg[64]
@@ -210,7 +211,7 @@ end
 function M.face(agent, name)
 	local card = M.kind(agent)
 	local at = name and (card.shapes or {})[name] or 0
-	if name and at == 0 then error(card.name .. " 没有表情 " .. name, 2) end
+	if name and at == 0 then error(say("%s 没有表情 %s", "%s has no shape %s", card.name, name), 2) end
 	for part = 0, 15 do game.agent_body_meta_mesh_set_vertex_keys_time_point(agent, part, at) end
 end
 
@@ -302,42 +303,35 @@ local function capsules(agent)
 end
 M.capsules = capsules
 
-function M.ends(agent, bone)
-	local pos = M.bone(agent, bone.id)
-	local out = {}
-	for i, at in ipairs({ bone.from, bone.to }) do
+-- 胶囊的两端。pos 是骨骼在场景里的位置，bone 是说明文件里的一根骨骼
+function M.span(pos, bone)
+	local out = { radius = bone.radius or 0.05 }
+	for i, at in ipairs({ bone.from or { 0, 0, 0 }, bone.to or { 0, 0, 0 } }) do
 		local p = game.pos.new({ o = vector3.new({ x = pos.o.x, y = pos.o.y, z = pos.o.z }), rot = pos.rot })
 		p:move({ x = at[1], y = at[2], z = at[3] })
 		out[i] = { p.o.x, p.o.y, p.o.z }
 	end
 	return out
 end
+function M.ends(agent, bone) return M.span(M.bone(agent, bone.id), bone) end
 
--- 骨骼扫过的地方打到谁。返回 victim、骨骼编号和位置，没有打到返回 nil。
--- options: radius 加粗多少米，any 为真时也打自己人，skip 是不再打的 agent 集合
-function M.touch(agent, bones, options)
+-- 几个胶囊碰到谁，取最深的一个。返回 agent、对方的骨骼编号和位置，没有碰到返回 nil。
+-- options: radius 加粗多少米，skip 是不再算的 agent 集合，only(agent) 返回假时不算
+function M.reach(spans, options)
 	options = options or {}
-	local card = M.kind(agent)
 	local best
-	local own = game.agent_get_rider(0, agent)
-	local under = (game.agent_is_human(agent)) and game.agent_get_horse(0, agent) or -1
-	local team = game.agent_get_team(0, agent)
-	for _, name in ipairs(bones) do
-		local bone = card.bones[name] or error(card.name .. " 没有骨骼 " .. name, 2)
-		local shape = bone.radius and bone or { id = bone.id, from = { 0, 0, 0 }, to = { 0, 0, 0 }, radius = 0.05 }
-		local ends = M.ends(agent, shape)
-		local reach = shape.radius + (options.radius or 0)
-		for victim in game.agentsI() do
-			local skip = victim == agent or victim == own or victim == under or options.skip and options.skip[victim]
-			if not skip and (game.agent_is_alive(victim)) then
-				game.agent_get_position(62, victim)
-				local o = game.preg[62].o
-				local dx, dy = o.x - ends[1][1], o.y - ends[1][2]
-				local foe = options.any or (game.teams_are_enemies(team, (game.agent_get_team(0, victim))))
-				if foe and dx * dx + dy * dy < 25 then
-					for _, target in ipairs(capsules(victim)) do
-						local gap, at = geometry.nearest(ends[1], ends[2], target.from, target.to)
-						gap = gap - reach - target.radius
+	for victim in game.agentsI() do
+		if not (options.skip and options.skip[victim]) and (game.agent_is_alive(victim)) and (not options.only or options.only(victim)) then
+			game.agent_get_position(62, victim)
+			local o = game.preg[62].o
+			local targets
+			for _, span in ipairs(spans) do
+				local dx, dy = o.x - span[1][1], o.y - span[1][2]
+				if dx * dx + dy * dy < 25 then
+					targets = targets or capsules(victim)
+					for _, target in ipairs(targets) do
+						local gap, at = geometry.nearest(span[1], span[2], target.from, target.to)
+						gap = gap - span.radius - (options.radius or 0) - target.radius
 						if gap <= 0 and (not best or gap < best.gap) then best = { gap = gap, victim = victim, bone = target.id, at = at } end
 					end
 				end
@@ -345,6 +339,24 @@ function M.touch(agent, bones, options)
 		end
 	end
 	if best then return best.victim, best.bone, best.at end
+end
+
+-- 自己的骨骼扫过的地方打到谁，返回值和 reach 相同。默认只打敌人，any 为真时也打自己人
+function M.touch(agent, bones, options)
+	options = options or {}
+	local card = M.kind(agent)
+	local spans = {}
+	for i, name in ipairs(bones) do spans[i] = M.ends(agent, card.bones[name] or error(say("%s 没有骨骼 %s", "%s has no bone %s", card.name, name), 2)) end
+	local rider = game.agent_get_rider(0, agent)
+	local horse = (game.agent_is_human(agent)) and game.agent_get_horse(0, agent) or -1
+	local team = game.agent_get_team(0, agent)
+	return M.reach(spans, {
+		radius = options.radius, skip = options.skip,
+		only = function(victim)
+			if victim == agent or victim == rider or victim == horse then return false end
+			return options.any or (game.teams_are_enemies(team, (game.agent_get_team(0, victim))))
+		end,
+	})
 end
 
 local strikes = {}
@@ -465,4 +477,4 @@ plugin.on_mission_frame(function()
 end)
 
 plugin.provide(M)
-plugin.log("%d 种生物：%s", #M.list(), table.concat(M.list(), "、"))
+plugin.log(say("%d 种生物：%s", "%d creatures: %s", #M.list(), table.concat(M.list(), " ")))
