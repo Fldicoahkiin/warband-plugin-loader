@@ -7,6 +7,8 @@
 // 成功时在 Lua 栈顶留下一个值并返回 nullptr，这个值就是 Lua 里的 plugin.native。
 // 失败时返回说明文字，加载器会写进 plugins.log，并且不再加载这个插件。
 // 游戏重新加载 Lua 时会再次调用，DLL 本身只载入一次。
+//
+// 没有导出 plugin_open 的 DLL 也能用，加载器只负责载入它，plugin.native 是 true。
 #pragma once
 #include <cstddef>
 #include <cstdint>

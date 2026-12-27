@@ -72,8 +72,9 @@ std::wstring game_folder() {
     return whole.substr(0, whole.find_last_of(L'\\') + 1);
 }
 
-PluginOpen load(const std::string& id, std::string& error) {
-    static std::map<std::string, PluginOpen> loaded;
+// 载入插件的 DLL，每个只载入一次
+HMODULE load(const std::string& id, std::string& error) {
+    static std::map<std::string, HMODULE> loaded;
     if (auto found = loaded.find(id); found != loaded.end()) return found->second;
     std::wstring name(id.begin(), id.end());
     std::wstring path = game_folder() + L"plugins\\" + name + L"\\" + name + kArch;
@@ -85,13 +86,7 @@ PluginOpen load(const std::string& id, std::string& error) {
                                             : file + " 载入失败，错误 " + std::to_string(code) + "\ncould not load " + file + ", error " + std::to_string(code);
         return nullptr;
     }
-    auto open = reinterpret_cast<PluginOpen>(GetProcAddress(library, "plugin_open"));
-    if (!open) {
-        error = "DLL 没有导出 plugin_open\nthe DLL does not export plugin_open";
-        FreeLibrary(library);
-        return nullptr;
-    }
-    return loaded[id] = open;
+    return loaded[id] = library;
 }
 
 // Lua：PLUGIN_NATIVE.open(id)，返回插件给出的值，失败时返回 nil 和原因
@@ -100,7 +95,13 @@ int __cdecl open_plugin(lua_State* L) {
     std::string id = text, error;
     if (!plain_id(id)) {
         error = "插件 id 只能用小写字母、数字、下划线和短横线\na plugin id may contain lower case letters, digits, _ and -";
-    } else if (PluginOpen open = load(id, error)) {
+    } else if (HMODULE library = load(id, error)) {
+        auto open = reinterpret_cast<PluginOpen>(GetProcAddress(library, "plugin_open"));
+        if (!open) {
+            // 为别的加载方式写的 DLL，载入时就已经自己开始工作
+            lua.pushboolean(L, 1);
+            return 1;
+        }
         int top = lua.gettop(L);
         const char* why = open(&host, L);
         if (!why && lua.gettop(L) == top + 1) return 1;
