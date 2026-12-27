@@ -350,13 +350,14 @@ end)
 test("问题报告写进模组的 lua 文件夹，包含版本、状态和日志结尾", function()
 	local state = {}
 	local _, fake = boot({ [P .. "a/plugin.lua"] = "return { version = '2.1' }", [P .. "a/main.lua"] = "plugin.log('你好')",
-		["../../../rgl_log.txt"] = "旧的一行\n最后一行" }, state)
+		["../../../rgl_log.txt"] = "旧的一行\n读取 C:\\Users\\Alice\\Documents\\x.ini\n最后一行" }, state)
 	fake.press(F10)
 	fake.click("button", "导出问题报告")
 	has(fake, "plugins_report.txt")
 	for _, part in ipairs({ "WSE2 1.1.5.9", "a 2.1: running", "a: 你好", "最后一行" }) do
 		equal(state["plugins_report.txt"]:find(part, 1, true) ~= nil, true, "报告里有 " .. part)
 	end
+	equal(state["plugins_report.txt"]:find("Alice", 1, true), nil, "不带用户名")
 end)
 test("游戏不是中文时文字用英文", function()
 	engine.strings = { "Yes" }

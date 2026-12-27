@@ -16,7 +16,13 @@ param(
     [string] $Template = 'mst_ai_training',
     [int] $Scene = 4,
     [int] $Seconds = 40,
+    # 主菜单里“开始新游戏”的位置。各模组不同，看 <用例>-0menu.png 来定
     [double[]] $NewGame = @(0.144, 0.414),
+    # 开新游戏后第一页上“继续”的位置
+    [double[]] $Continue = @(0.333, 0.668),
+    # 从自定义战斗进场景，用于开局流程不同的模组。-NewGame 是主菜单里“自定义战斗”的位置，
+    # -Continue 是下一页“开始”的位置，-Template 写 mst_quick_battle_battle
+    [switch] $Custom,
     # 载入第一个存档，而不是开新游戏。三次点击的位置，占窗口宽、高的比例
     [switch] $Load,
     [double[]] $LoadGame = @(0.144, 0.459),
@@ -63,7 +69,7 @@ try {
         if (Test-Path "$lua\plugin_data\$file") { [IO.File]::WriteAllText("$lua\plugin_data\$file", 'return {}') }
     }
     $plain = New-Object Text.UTF8Encoding $false
-    [IO.File]::WriteAllText("$lua\lab_config.lua", "return { template = `"$Template`", scene = $Scene, seconds = $Seconds, arch = `"$Arch`", load = $("$Load".ToLower()) }`n", $plain)
+    [IO.File]::WriteAllText("$lua\lab_config.lua", "return { template = `"$Template`", scene = $Scene, seconds = $Seconds, arch = `"$Arch`", load = $("$Load".ToLower()), custom = $("$Custom".ToLower()) }`n", $plain)
     if (-not $KeepLua) { [IO.File]::WriteAllText("$lua\main.lua", "dofile(`"../../../plugins/loader/init.lua`")`ndofile(`"lab.lua`")`n", $plain) }
     $settings = Join-Path $Out 'config'
     New-Item -ItemType Directory -Force $settings | Out-Null
@@ -104,10 +110,17 @@ try {
     }
 
     if (-not (Wait-Log 'LAB ready' 90)) { throw '脚本没有加载' }
-    Start-Sleep 5
+    # 脚本先于资源载入，大模组还要几十秒才到主菜单
+    $until = (Get-Date).AddSeconds(240)
+    while (-not (Select-String -LiteralPath "$GameDir\rgl_log.txt" -Pattern 'Loading time:' -Quiet)) {
+        if ((Get-Date) -gt $until) { throw '资源没有载入完' }
+        Assert-Running
+        Start-Sleep -Milliseconds 500
+    }
+    Start-Sleep 3
     Set-GameFront $game
+    Save-Window "$Out\$name-0menu.png"
     if ($Load) {
-        Save-Window "$Out\$name-0menu.png"
         Send-GameClick $game $LoadGame[0] $LoadGame[1]; Start-Sleep 3
         Save-Window "$Out\$name-1slots.png"
         Send-GameClick $game $LoadSlot[0] $LoadSlot[1]; Start-Sleep 1
@@ -116,9 +129,9 @@ try {
     }
     else {
         Send-GameClick $game $NewGame[0] $NewGame[1]; Start-Sleep 5
-        for ($i = 0; $i -lt 10 -and -not (Wait-Log 'LAB skipped' 2); $i++) { Send-GameClick $game 0.333 0.668 }
+        for ($i = 0; $i -lt 10 -and -not (Wait-Log 'LAB skipped|LAB mission' 2); $i++) { Send-GameClick $game $Continue[0] $Continue[1] }
     }
-    for ($i = 0; $i -lt 8 -and -not (Wait-Log 'LAB map' 2); $i++) { Send-GameKey $game 0x39 800 }
+    for ($i = 0; $i -lt 8 -and -not (Wait-Log 'LAB map|LAB mission' 2); $i++) { Send-GameKey $game 0x39 800 }
     if (-not (Wait-Log 'LAB mission' 60)) { Save-Window "$Out\$name-stuck.png"; throw '没有进入场景' }
     $shots = 0; $until = (Get-Date).AddSeconds($Seconds + 15)
     while ((Get-Date) -lt $until) {

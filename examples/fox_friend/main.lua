@@ -1,7 +1,7 @@
 -- 用外来骨架的生物做一个会跟随、会咬人的同伴。
 -- 需要先按 docs/tutorial.md 把 Fox.glb 导入模组，名称用 fox。
 local creatures = plugin.use("creatures")
-local KEY_K = 0x25
+local KEY_K, KEY_L = 0x25, 0x26
 local fox, resting
 
 local function there()
@@ -25,6 +25,17 @@ local function call_fox()
 	resting = 0
 end
 
+-- 导入时登记过坐骑的话，在身边放一匹没有人骑的
+local function call_mount()
+	local player, item = game.get_player_agent_no(0), creatures.card("fox").item
+	if player < 0 or not item then return end
+	game.agent_get_position(61, player)
+	game.preg[61]:move({ x = -1.5, y = 1, z = 0 })
+	game.set_spawn_position(61)
+	game.spawn_horse(item, 0)
+	return game.reg[0]
+end
+
 -- 事件写在说明文件里，也可以用“动作名:end”这样的现成事件
 creatures.on("fox", "fox_run:end", function() resting = getTime() + 400 end)
 
@@ -44,6 +55,7 @@ end
 local last = 0
 plugin.on_mission_frame(function()
 	if (game.key_clicked(KEY_K)) then call_fox() end
+	if (game.key_clicked(KEY_L)) then call_mount() end
 	if not there() or getTime() - last < 200 then return end
 	last = getTime()
 	local enemy = nearest_enemy(12)
@@ -58,4 +70,4 @@ plugin.on_mission_frame(function()
 	game.agent_set_scripted_destination(fox, 61, 1)
 end)
 
-plugin.provide({ call = call_fox, agent = function() return there() and fox or nil end })
+plugin.provide({ call = call_fox, mount = call_mount, agent = function() return there() and fox or nil end })

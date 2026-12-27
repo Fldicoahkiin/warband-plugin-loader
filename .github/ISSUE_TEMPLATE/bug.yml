@@ -1,0 +1,36 @@
+name: 出了问题 / Bug report
+description: 崩溃、报错、插件没有加载 / Crash, error, plugin not loading
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: 发生了什么 / What happened
+      description: 你做了什么，看到什么，本来应该怎样。What you did, what you saw, what you expected.
+    validations:
+      required: true
+  - type: textarea
+    id: report
+    attributes:
+      label: 问题报告 / Problem report
+      description: 在游戏里按 F10，点「导出问题报告」，把模组 lua 文件夹里的 plugins_report.txt 拖到这里。打不开菜单时附上 rgl_log.txt。Press F10 in the game, choose “Export a report”, then drop plugins_report.txt from the module's lua folder here. If the menu does not open, attach rgl_log.txt.
+    validations:
+      required: true
+  - type: dropdown
+    id: arch
+    attributes:
+      label: 启动的程序 / Program
+      options: [mb_warband_wse2_x64.exe, mb_warband_wse2.exe, 不知道 / not sure]
+    validations:
+      required: true
+  - type: input
+    id: module
+    attributes:
+      label: 模组和版本 / Module and version
+    validations:
+      required: true
+  - type: textarea
+    id: more
+    attributes:
+      label: 截图、崩溃文件 / Screenshots, crash files
+      description: 崩溃时附上游戏 Logs 文件夹里最新的 *_crash.txt。After a crash, attach the newest *_crash.txt from the game's Logs folder.

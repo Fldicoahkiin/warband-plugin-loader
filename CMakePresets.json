@@ -1,0 +1,23 @@
+{
+  "version": 6,
+  "cmakeMinimumRequired": { "major": 3, "minor": 25 },
+  "configurePresets": [
+    {
+      "name": "windows",
+      "hidden": true,
+      "generator": "Visual Studio 17 2022",
+      "binaryDir": "${sourceDir}/build/${presetName}",
+      "installDir": "${sourceDir}/dll"
+    },
+    { "name": "win-x64", "inherits": "windows", "architecture": "x64" },
+    { "name": "win-x86", "inherits": "windows", "architecture": "Win32" }
+  ],
+  "buildPresets": [
+    { "name": "win-x64", "configurePreset": "win-x64", "configuration": "Release", "targets": ["ALL_BUILD", "INSTALL"] },
+    { "name": "win-x86", "configurePreset": "win-x86", "configuration": "Release", "targets": ["ALL_BUILD", "INSTALL"] }
+  ],
+  "testPresets": [
+    { "name": "win-x64", "configurePreset": "win-x64", "configuration": "Release", "output": { "outputOnFailure": true } },
+    { "name": "win-x86", "configurePreset": "win-x86", "configuration": "Release", "output": { "outputOnFailure": true } }
+  ]
+}

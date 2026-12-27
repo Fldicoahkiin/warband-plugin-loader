@@ -313,7 +313,9 @@ function loader.report()
 	add("\n[rgl_log.txt]\n%s", tail("../../../rgl_log.txt", 200))
 	local report, why = io.open("plugins_report.txt", "w")
 	if not report then return nil, why end
-	report:write(table.concat(out, "\n"), "\n")
+	-- 日志里的路径可能带着 Windows 用户名
+	local text = table.concat(out, "\n"):gsub("([Uu]sers[\\/])[^\\/\n]+", "%1...")
+	report:write(text, "\n")
 	report:close()
 	return "Modules/" .. loader.host.module .. "/lua/plugins_report.txt"
 end

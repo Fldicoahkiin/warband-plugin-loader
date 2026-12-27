@@ -81,15 +81,8 @@ local function template(name)
 	error("没有任务模板 " .. name)
 end
 
--- 载入存档时没有建角，直接就在大地图上
-local skipped, launched, mission, began = config.load, false, false, 0
-game.hookOperation("jump_to_menu", function(menu)
-	if skipped then return true end
-	skipped = true
-	lab.log("LAB skipped menu %d", menu)
-	game.change_screen_map()
-	return false
-end)
+-- 载入存档时没有建角，直接就在大地图上。自定义战斗不经过战役
+local skipped, launched, mission, began = config.load or config.custom, false, false, 0
 
 -- 原版只在菜单里切换场景，所以先打开扎营菜单，在它的脚本里跳走
 local function menu(name)
@@ -109,6 +102,14 @@ local function enter()
 	entering = true
 	game.jump_to_menu(menu("menu_camp"))
 end
+game.hookOperation("jump_to_menu", function(number)
+	if skipped then return true end
+	skipped = true
+	lab.log("LAB skipped menu %d", number)
+	game.change_screen_map()
+	return false
+end)
+
 game.hookOperation("set_background_mesh", function()
 	-- 任务结束后先回到扎营菜单
 	if lab.finish_on_map then game.change_screen_map() end

@@ -1,5 +1,5 @@
-cmake_minimum_required(VERSION 3.24)
-project(warband_plugin_loader VERSION 1.0.0 LANGUAGES CXX ASM_MASM)
+cmake_minimum_required(VERSION 3.25)
+project(native LANGUAGES CXX ASM_MASM)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -31,9 +31,9 @@ foreach(id IN ITEMS prop_rigs)
 endforeach()
 
 install(TARGETS loader RUNTIME DESTINATION ${arch})
-install(TARGETS prop_rigs RUNTIME DESTINATION plugins/prop_rigs)
+# 和 plugin.lua 放在一起，plugins 文件夹可以直接复制进游戏
+install(TARGETS prop_rigs RUNTIME DESTINATION ${PROJECT_SOURCE_DIR}/../plugins/prop_rigs)
 
-include(CTest)
 if(BUILD_TESTING)
     add_executable(native_test tests/native_test.cpp loader/imports.cpp loader/symbols.cpp)
     target_include_directories(native_test PRIVATE loader)

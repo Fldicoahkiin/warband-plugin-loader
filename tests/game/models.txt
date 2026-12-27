@@ -1,0 +1,5 @@
+Fox.glb --name fox --height 1.2 --race --mount itm_saddle_horse
+RobotExpressive.glb --name robot --height 1.9 --race
+Soldier.glb --name soldier --turn 180 --race
+Xbot.glb --name xbot --reduce --race
+RobotExpressive.glb --name mech --height 3 --machine
