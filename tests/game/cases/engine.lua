@@ -65,9 +65,9 @@ return function(lab)
 					local ray = game.pos.new()
 					ray.o.x, ray.o.y, ray.o.z = at.o.x, at.o.y, at.o.z
 					ray:rotZ(angle)
-					ray:moveY(-3)
+					ray:moveY(-0.8)
 					game.preg[65] = ray
-					local ok, agent = game.cast_ray_agents(0, 66, 65, 6000)
+					local ok, agent = game.cast_ray_agents(0, 66, 65, 1600)
 					if ok and agent == fox and game.reg[0] == bone.id then best = true end
 				end
 				if best then hits = hits + 1 else wrong[#wrong + 1] = name end
