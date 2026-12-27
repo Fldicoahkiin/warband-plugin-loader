@@ -21,7 +21,11 @@ function lab.check(name, ok, note)
 	lab[ok and "passed" or "failed"] = lab[ok and "passed" or "failed"] + 1
 	lab.log("%s %s %s", ok and "PASS" or "FAIL", name, note and tostring(note) or "")
 end
-function lab.at(time, call) table.insert(lab.tasks, { time = time, call = call }) end
+function lab.at(time, call)
+	local place = #lab.tasks + 1
+	while place > 1 and lab.tasks[place - 1].time > time do place = place - 1 end
+	table.insert(lab.tasks, place, { time = time, call = call })
+end
 function lab.frame(call) table.insert(lab.frames, call) end
 -- 外面的脚本照做以前计时停住，后面的步骤不会改变画面
 local function ask(...)
@@ -160,12 +164,9 @@ game.addTrigger(config.template, 0, 0, 0, function()
 	else
 		lab.time = (getTime() - began) / 1000
 	end
-	for i = #lab.tasks, 1, -1 do
-		local task = lab.tasks[i]
-		if not lab.waiting and lab.time >= task.time then
-			table.remove(lab.tasks, i)
-			if not guarded("task", task.call) then return false end
-		end
+	-- 一帧跨过好几步时也按时间先后执行
+	while not lab.waiting and lab.tasks[1] and lab.time >= lab.tasks[1].time do
+		if not guarded("task", table.remove(lab.tasks, 1).call) then return false end
 	end
 	if lab.camera then
 		game.mission_cam_set_mode(1)

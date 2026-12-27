@@ -1,0 +1,61 @@
+-- 用外来骨架的生物做一个会跟随、会咬人的同伴。
+-- 需要先按 docs/tutorial.md 把 Fox.glb 导入模组，名称用 fox。
+local creatures = plugin.use("creatures")
+local KEY_K = 0x25
+local fox, resting
+
+local function there()
+	return fox and (game.agent_is_active(fox)) and (game.agent_is_alive(fox))
+end
+
+local function call_fox()
+	local player = game.get_player_agent_no(0)
+	if player < 0 or there() then return end
+	-- 借一个兵种的位置，把它的种族换成狐狸，生成后再换回来
+	local troop = 3
+	local race = game.troop_get_type(0, troop)
+	game.troop_set_type(troop, creatures.card("fox").race)
+	game.agent_get_position(61, player)
+	game.preg[61]:move({ x = 1.5, y = 1, z = 0 })
+	game.set_spawn_position(61)
+	game.spawn_agent(troop)
+	fox = game.reg[0]
+	game.troop_set_type(troop, race)
+	game.agent_set_team(fox, (game.agent_get_team(0, player)))
+	resting = 0
+end
+
+-- 事件写在说明文件里，也可以用“动作名:end”这样的现成事件
+creatures.on("fox", "fox_run:end", function() resting = getTime() + 400 end)
+
+local function nearest_enemy(within)
+	game.agent_get_position(61, fox)
+	local at, team, best = game.preg[61].o, game.agent_get_team(0, fox), nil
+	for agent in game.agentsI() do
+		if agent ~= fox and (game.agent_is_alive(agent)) and (game.teams_are_enemies(team, (game.agent_get_team(0, agent)))) then
+			game.agent_get_position(62, agent)
+			local away = at:dist(game.preg[62].o)
+			if away < (best and best.away or within) then best = { agent = agent, away = away } end
+		end
+	end
+	return best
+end
+
+local last = 0
+plugin.on_mission_frame(function()
+	if (game.key_clicked(KEY_K)) then call_fox() end
+	if not there() or getTime() - last < 200 then return end
+	last = getTime()
+	local enemy = nearest_enemy(12)
+	if enemy and enemy.away < 2 and last > resting then
+		resting = last + 1500
+		-- 播放扑咬的动作，嘴碰到谁谁受伤，同一次只伤一次
+		creatures.strike(fox, { action = "fox_survey", bones = { "b_Head_05" }, radius = 0.4, damage = plugin.settings.damage, from = 0.05, to = 0.5 })
+		return
+	end
+	-- 有敌人就追敌人，没有就跟着玩家
+	game.agent_get_position(61, enemy and enemy.agent or game.get_player_agent_no(0))
+	game.agent_set_scripted_destination(fox, 61, 1)
+end)
+
+plugin.provide({ call = call_fox, agent = function() return there() and fox or nil end })

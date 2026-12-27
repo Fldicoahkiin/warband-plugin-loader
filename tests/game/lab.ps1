@@ -50,6 +50,7 @@ try {
     $repo = Resolve-Path "$PSScriptRoot\..\.."
     robocopy "$repo\plugins" "$GameDir\plugins" /E /NFL /NDL /NJH /NJS | Out-Null
     robocopy "$PSScriptRoot\plugins" "$GameDir\plugins" /E /NFL /NDL /NJH /NJS | Out-Null
+    robocopy "$repo\examples" "$GameDir\plugins" /E /NFL /NDL /NJH /NJS | Out-Null
     robocopy "$repo\loader" "$GameDir\plugins\loader" /E /NFL /NDL /NJH /NJS | Out-Null
     if ($Native) {
         Copy-Item "$Native\$Arch\winhttp.dll" "$GameDir\winhttp.dll" -Force

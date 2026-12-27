@@ -7,8 +7,11 @@ return function(lab)
 	lab.check("plugins loaded", #LOADER.order >= 4, table.concat(LOADER.order, " "))
 	lab.at(1, function() lab.key(F10) end)
 	lab.at(1.6, function() lab.shot("0open") end)
-	-- 列表第二行的名称
-	lab.at(1.8, function() lab.click(0.13, 0.243) end)
+	-- 列表里 keeper 那一行，每行高 34，从 0.198 开始
+	local row = 0
+	for i, id in ipairs(LOADER.order) do if id == "keeper" then row = i end end
+	local y = 0.198 + (row - 1) * 0.0453
+	lab.at(1.8, function() lab.click(0.13, y) end)
 	lab.at(2.4, function() lab.shot("1picked") end)
 	-- “提示音”前面的复选框
 	lab.at(2.6, function() lab.click(0.513, 0.475) end)
@@ -16,8 +19,7 @@ return function(lab)
 		lab.check("setting reaches the plugin", changed.loud == true, tostring(changed.loud))
 		lab.shot("2changed")
 	end)
-	-- 列表第二行的开关
-	lab.at(3.4, function() lab.click(0.073, 0.237) end)
+	lab.at(3.4, function() lab.click(0.073, y - 0.006) end)
 	lab.at(4, function()
 		lab.check("switch is remembered", LOADER.switches.keeper == false, tostring(LOADER.switches.keeper))
 		lab.shot("3off")
