@@ -20,7 +20,9 @@ end
 
 ---------------------------------------------------------------- 顺序
 local order = dofile("loader/order.lua")
-local host = { loader = "1.0", wse2 = "1.1.5.9", module = "Native" }
+local text = dofile("loader/text.lua")
+text.chinese = true
+local host = { loader = "1.0", wse2 = "1.1.5.9", module = "Native", say = text.say }
 local function plugin(fields)
 	fields.version = fields.version or "1.0"
 	return fields
@@ -62,7 +64,7 @@ test("互相等待时都不加载", function()
 	local all = { a = plugin({ after = { "b" } }), b = plugin({ after = { "a" } }), c = plugin({}) }
 	local list, why = order.resolve(all, {}, host)
 	equal(list, { "c" }, "只有 c")
-	equal(why.a, "加载顺序互相等待：a、b", "原因")
+	equal(why.a, "加载顺序互相等待：a b", "原因")
 end)
 
 ---------------------------------------------------------------- 钩子
@@ -70,7 +72,8 @@ local function hooks_with(ranks)
 	local fake, log, stopped = engine.new(), {}, {}
 	local hooks = dofile("loader/hooks.lua").new(fake.game, {
 		rank = function(owner) return ranks[owner] or 99 end,
-		log = function(text) log[#log + 1] = text end,
+		log = function(line) log[#log + 1] = line end,
+		say = text.say,
 		failed = function(owner) stopped[#stopped + 1] = owner end,
 	})
 	return fake, hooks, log, stopped
@@ -140,7 +143,8 @@ end)
 ---------------------------------------------------------------- 整个加载器
 local real = { open = io.open, loadfile = loadfile, dofile = dofile }
 -- 在内存里放一个游戏目录，加载器看到的路径与游戏里相同
-local function boot(files, state)
+-- prepare(env) 在加载器运行前改动它看到的全局变量
+local function boot(files, state, prepare)
 	state = state or {}
 	local fake = engine.new()
 	local env = setmetatable({}, { __index = _G })
@@ -174,6 +178,7 @@ local function boot(files, state)
 			lines = function() return text:gmatch("([^\n]+)") end,
 		}
 	end }
+	env.io.lines = function(path) return assert(env.io.open(path)).lines() end
 	env.os = { date = function() return "" end, clock = function() return 1 end, remove = function(path) state[path] = nil end,
 		rename = function(from, to) state[to], state[from] = state[from], nil return true end }
 	env.mkdir = function() return true end
@@ -192,7 +197,9 @@ local function boot(files, state)
 	end
 	env.dofile = function(path) return assert(env.loadfile(path))() end
 	env.game = fake.game
+	files["../meshes.txt"] = files["../meshes.txt"] or "3\nmesh_load_window 0\nmesh_checkbox_off 0\nmesh_checkbox_on 0\n"
 	env.game.script.game_start = "game_start"
+	if prepare then prepare(env) end
 	return env.dofile("../../../plugins/loader/init.lua"), fake, state, env
 end
 local P = "../../../plugins/"
@@ -217,7 +224,7 @@ test("一个加载失败，依赖它的不加载，其他照常", function()
 		[P .. "syntax/plugin.lua"] = "return {", [P .. "syntax/main.lua"] = "",
 	})
 	equal(loader.why.bad, "加载时出错，详情见 plugins.log", "坏的")
-	equal(loader.why.needs, "依赖的 bad 没有加载成功", "连带")
+	equal(loader.why.needs, "依赖的 bad 没有加载", "连带")
 	equal(loader.why.good, nil, "好的")
 	equal(loader.why.uses, nil, "用到接口的")
 	equal(loader.why.syntax:match("^plugin.lua 有错") ~= nil, true, "清单写错")
@@ -278,6 +285,96 @@ test("重新加载后只剩新代码的钩子", function()
 	equal(fake.script("s", 1), { 101 }, "只有新的")
 	fake.frame(0)
 	equal(loader.apis.live, nil, "旧触发器不再运行")
+end)
+
+---------------------------------------------------------------- 菜单和文字
+local function shown(fake)
+	local out = {}
+	for _, item in ipairs(fake.overlays() or {}) do if item.text and item.text ~= "" then out[#out + 1] = item.text end end
+	return table.concat(out, "\n")
+end
+local function has(fake, words) if not shown(fake):find(words, 1, true) then error("界面上没有“" .. words .. "”：\n" .. shown(fake), 2) end end
+local F9, F10, ESCAPE = 0x43, 0x44, 0x01
+
+test("菜单列出插件和没有加载的原因，再按一次或按 Esc 关闭", function()
+	local _, fake = boot({ [P .. "a/plugin.lua"] = "return { name = { zh = '甲', en = 'First' }, version = '2.1' }", [P .. "a/main.lua"] = "",
+		[P .. "b/plugin.lua"] = "return { name = '乙', requires = { 'none' } }", [P .. "b/main.lua"] = "" })
+	equal(fake.overlays(), nil, "按键前没有打开")
+	fake.press(F10)
+	has(fake, "甲 2.1")
+	has(fake, "正在运行")
+	fake.click("button", "乙")
+	has(fake, "缺少依赖 none")
+	fake.press(F10)
+	equal(fake.overlays(), nil, "再按一次关闭")
+	fake.press(F10)
+	fake.press(ESCAPE)
+	equal(fake.overlays(), nil, "Esc 关闭")
+end)
+test("在菜单里关掉的插件下次不加载，再打开就回来", function()
+	local files, state = { [P .. "a/plugin.lua"] = "return { name = '甲' }", [P .. "a/main.lua"] = "" }, {}
+	local loader, fake = boot(files, state)
+	fake.press(F10)
+	fake.click("check_box", nil, 0)
+	equal(loader.order, { "a" }, "这一次照常运行")
+	has(fake, "重新启动游戏后生效")
+	loader, fake = boot(files, state)
+	equal(loader.order, {}, "下一次不加载")
+	fake.press(F10)
+	has(fake, "已关闭")
+	fake.click("check_box", nil, 1)
+	equal(boot(files, state).order, { "a" }, "又打开了")
+end)
+test("在菜单里改设置立刻告诉插件，并且记住", function()
+	local files, state = { [P .. "s/plugin.lua"] = [[return { settings = {
+			speed = { name = "速度", default = 1.5, min = 0.5, max = 3, step = 0.25 },
+			mode = { default = "slow", choices = { "slow", "fast" }, labels = { "慢", "快" } } } }]],
+		[P .. "s/main.lua"] = "local seen = {} plugin.on_setting = function(key, value) seen[key] = value end plugin.provide(seen)" }, {}
+	local loader, fake = boot(files, state)
+	fake.press(F10)
+	has(fake, "速度")
+	has(fake, "1.5")
+	fake.click("slider", nil, 6)
+	has(fake, "2")
+	fake.click("combo_button", nil, 1)
+	equal(loader.apis.s, { speed = 2, mode = "fast" }, "插件收到新的值")
+	equal(boot(files, state).plugins.s.object.settings, { speed = 2, mode = "fast" }, "记住")
+end)
+test("plugins.txt 可以换掉打开菜单的按键", function()
+	local _, fake = boot({ [P .. "plugins.txt"] = "key F9\n" })
+	fake.press(F10)
+	equal(fake.overlays(), nil, "F10 不再有用")
+	fake.press(F9)
+	has(fake, "plugins 文件夹里还没有插件")
+end)
+test("问题报告写进模组的 lua 文件夹，包含版本、状态和日志结尾", function()
+	local state = {}
+	local _, fake = boot({ [P .. "a/plugin.lua"] = "return { version = '2.1' }", [P .. "a/main.lua"] = "plugin.log('你好')",
+		["../../../rgl_log.txt"] = "旧的一行\n最后一行" }, state)
+	fake.press(F10)
+	fake.click("button", "导出问题报告")
+	has(fake, "plugins_report.txt")
+	for _, part in ipairs({ "WSE2 1.1.5.9", "a 2.1: running", "a: 你好", "最后一行" }) do
+		equal(state["plugins_report.txt"]:find(part, 1, true) ~= nil, true, "报告里有 " .. part)
+	end
+end)
+test("游戏不是中文时文字用英文", function()
+	engine.strings = { "Yes" }
+	local loader, fake = boot({ [P .. "a/plugin.lua"] = "return { name = { zh = '甲', en = 'First' }, requires = { 'none' } }", [P .. "a/main.lua"] = "" })
+	engine.strings = { "是" }
+	equal(loader.why.a, "requires none, which is not installed", "原因")
+	fake.press(F10)
+	has(fake, "First")
+	has(fake, "Close")
+end)
+test("DLL 插件收到打开的结果，没装加载器或打不开时说明原因", function()
+	local files = { [P .. "n/plugin.lua"] = "return { native = true }", [P .. "n/main.lua"] = "plugin.provide(plugin.native.answer)" }
+	equal(boot(files).why.n:find("winhttp.dll", 1, true) ~= nil, true, "没有装")
+	local loader = boot(files, nil, function(env) env.PLUGIN_NATIVE = { open = function(id) return { answer = id .. "!" } end } end)
+	equal(loader.apis.n, "n!", "拿到 DLL 给的值")
+	loader = boot(files, nil, function(env) env.PLUGIN_NATIVE = { open = function() return nil, "版本不对\nwrong version" end } end)
+	equal(loader.why.n, "版本不对", "原因")
+	equal(loader.order, { "n" }, "其他插件不受影响")
 end)
 
 print(string.format("%d 项通过，%d 项失败", passed, failed))

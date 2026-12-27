@@ -22,6 +22,8 @@ param(
     [double[]] $LoadGame = @(0.144, 0.459),
     [double[]] $LoadSlot = @(0.18, 0.18),
     [double[]] $LoadButton = @(0.777, 0.928),
+    # cmake --install 的输出目录。给出时装上 DLL 加载器和 DLL 插件
+    [string] $Native,
     [switch] $KeepLua
 )
 $ErrorActionPreference = 'Stop'
@@ -49,7 +51,16 @@ try {
     robocopy "$repo\plugins" "$GameDir\plugins" /E /NFL /NDL /NJH /NJS | Out-Null
     robocopy "$PSScriptRoot\plugins" "$GameDir\plugins" /E /NFL /NDL /NJH /NJS | Out-Null
     robocopy "$repo\loader" "$GameDir\plugins\loader" /E /NFL /NDL /NJH /NJS | Out-Null
+    if ($Native) {
+        Copy-Item "$Native\$Arch\winhttp.dll" "$GameDir\winhttp.dll" -Force
+        robocopy "$Native\plugins" "$GameDir\plugins" /E /NFL /NDL /NJH /NJS | Out-Null
+    }
     if (Test-Path $log) { Clear-Content $log }
+    [IO.File]::WriteAllText("$lua\lab_done", '0')
+    # 上一次中断的用例可能留下关掉的插件和改过的设置
+    foreach ($file in 'switches.lua', 'settings\keeper.lua') {
+        if (Test-Path "$lua\plugin_data\$file") { [IO.File]::WriteAllText("$lua\plugin_data\$file", 'return {}') }
+    }
     $plain = New-Object Text.UTF8Encoding $false
     [IO.File]::WriteAllText("$lua\lab_config.lua", "return { template = `"$Template`", scene = $Scene, seconds = $Seconds, arch = `"$Arch`", load = $("$Load".ToLower()) }`n", $plain)
     if (-not $KeepLua) { [IO.File]::WriteAllText("$lua\main.lua", "dofile(`"../../../plugins/loader/init.lua`")`ndofile(`"lab.lua`")`n", $plain) }
@@ -108,13 +119,20 @@ try {
     }
     for ($i = 0; $i -lt 8 -and -not (Wait-Log 'LAB map' 2); $i++) { Send-GameKey $game 0x39 800 }
     if (-not (Wait-Log 'LAB mission' 60)) { Save-Window "$Out\$name-stuck.png"; throw '没有进入场景' }
-    $shots = 0; $until = (Get-Date).AddSeconds($Seconds + 40)
+    $shots = 0; $until = (Get-Date).AddSeconds($Seconds + 15)
     while ((Get-Date) -lt $until) {
         $text = Read-Log
-        $wanted = [regex]::Matches($text, 'SHOT (\S+)')
+        $wanted = [regex]::Matches($text, '\b(SHOT|KEY|CLICK) (\S+)')
         while ($shots -lt $wanted.Count) {
             Start-Sleep -Milliseconds 120
-            Save-Window "$Out\$name-$($wanted[$shots].Groups[1].Value).png"; $shots++
+            $what = $wanted[$shots].Groups[2].Value
+            switch ($wanted[$shots].Groups[1].Value) {
+                'SHOT' { Save-Window "$Out\$name-$what.png" }
+                'KEY' { Send-GameKey $game ([int] $what) 120 }
+                'CLICK' { $at = $what.Split(','); Send-GameClick $game ([double] $at[0]) ([double] $at[1]) }
+            }
+            $shots++
+            [IO.File]::WriteAllText("$lua\lab_done", "$shots")
         }
         if ($text -match 'LAB RESULT (\d+) passed, (\d+) failed') {
             $status = if ([int] $Matches[1] -gt 0 -and $Matches[2] -eq '0') { 0 } else { 1 }
@@ -123,6 +141,7 @@ try {
         Assert-Running
         Start-Sleep -Milliseconds 100
     }
+    if ($status -eq 2) { Save-Window "$Out\$name-stuck.png"; throw '用例没有跑完' }
 }
 catch { Say "ERROR $($_.Exception.Message)" }
 finally {

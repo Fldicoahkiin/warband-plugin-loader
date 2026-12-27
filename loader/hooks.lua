@@ -12,7 +12,7 @@ local CALLBACKS = {
 -- 同一个插件连续出错这么多次就停用
 local LIMIT = 5
 
--- options: rank(拥有者) 返回先后，failed(拥有者, 说明) 通知停用，log(文字)
+-- options: rank(拥有者) 返回先后，failed(拥有者, 说明) 通知停用，log(文字)，say(中文, 英文, ...) 取文字
 function M.new(game, options)
 	local self = { owner = "module", stopped = {}, clashes = {} }
 	local errors = {}
@@ -33,7 +33,7 @@ function M.new(game, options)
 			return unpack(result, 1, table.maxn(result))
 		end
 		errors[owner] = (errors[owner] or 0) + 1
-		options.log(owner .. " 出错：" .. tostring(result[2]))
+		options.log(options.say("%s 出错：%s", "%s failed: %s", owner, tostring(result[2])))
 		if errors[owner] >= LIMIT and owner ~= "module" then
 			self.stop(owner)
 			options.failed(owner, tostring(result[2]):match("^[^\n]*"))
@@ -73,7 +73,7 @@ function M.new(game, options)
 			local key = kind .. " " .. tostring(name) .. " " .. blocker .. " " .. list[i].owner
 			if not self.clashes[key] then
 				self.clashes[key] = { kind = kind, name = name, by = blocker, hidden = list[i].owner }
-				options.log(string.format("%s 拦下了%s %s，%s 的改动这次没有生效", blocker, kind, tostring(name), list[i].owner))
+				options.log(options.say("%s 拦下了%s %s，%s 的改动这次没有生效", "%s stopped the %s %s, so %s had no effect on it", blocker, kind, tostring(name), list[i].owner))
 			end
 		end
 	end
@@ -88,7 +88,7 @@ function M.new(game, options)
 			local result = { self.run(entry.owner, entry.call, unpack(args, 1, count)) }
 			if result[1] then
 				if result[2] == false then
-					clash("脚本", id, entry.owner, list, i)
+					clash(options.say("脚本", "script"), id, entry.owner, list, i)
 					return false
 				end
 				if type(result[2]) == "number" then
@@ -121,7 +121,7 @@ function M.new(game, options)
 			local result = { self.run(entry.owner, entry.call, ...) }
 			local size = table.maxn(result)
 			if result[1] and size > 1 and not (size == 2 and result[2] ~= false) then
-				if result[2] == false then clash("操作", id, entry.owner, list, i) end
+				if result[2] == false then clash(options.say("操作", "operation"), id, entry.owner, list, i) end
 				return unpack(result, 2, size)
 			end
 		end
@@ -211,7 +211,7 @@ function M.new(game, options)
 	-- 两个以上插件都登记了的脚本和操作
 	function self.shared()
 		local out = {}
-		for kind, all in pairs({ ["脚本"] = scripts, ["操作"] = operations }) do
+		for kind, all in pairs({ [options.say("脚本", "script")] = scripts, [options.say("操作", "operation")] = operations }) do
 			for id, list in pairs(all) do
 				if #list > 1 then
 					local owners = {}

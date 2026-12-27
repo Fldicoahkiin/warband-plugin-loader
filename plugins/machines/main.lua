@@ -1,6 +1,7 @@
 -- 机械和机关：一组硬零件，按动画逐帧摆放。零件是普通场景物件，有自己的碰撞。
 -- 接口见 docs/machines.md。
 local motion = dofile("motion.lua")
+local say = plugin.say
 local M = { version = 1 }
 local FOLDER = "machines"
 
@@ -15,9 +16,9 @@ for file in lsdir(FOLDER) or function() end do
 	local name = file:match("^([%w_]+)%.lua$")
 	if name then
 		local card = dofile(FOLDER .. "/" .. file)
-		assert(card.format == 1, name .. "：不认识的说明文件版本")
+		assert(card.format == 1, say("%s：不认识的说明文件版本", "%s: unknown file version", name))
 		for _, clip in pairs(card.clips) do motion.unpack(clip, #card.parts) end
-		for _, part in ipairs(card.parts) do part.kind = props[part.prop] or error("场景物件表里没有 " .. part.prop) end
+		for _, part in ipairs(card.parts) do part.kind = props[part.prop] or error(say("场景物件表里没有 %s", "no scene prop %s in scene_props.txt", part.prop)) end
 		kinds[name] = card
 	end
 end
@@ -28,7 +29,7 @@ function M.list()
 	table.sort(out)
 	return out
 end
-function M.card(name) return kinds[name] or error("没有机械 " .. tostring(name), 2) end
+function M.card(name) return kinds[name] or error(say("没有机械 %s", "no machine %s", tostring(name)), 2) end
 
 local placed = {}
 local Machine = {}
@@ -105,13 +106,13 @@ end
 function Machine:index(part)
 	if type(part) == "number" then return part end
 	for i, item in ipairs(self.card.parts) do if item.name == part then return i end end
-	error(self.card.name .. " 没有零件 " .. tostring(part), 2)
+	error(say("%s 没有零件 %s", "%s has no part %s", self.card.name, tostring(part)), 2)
 end
 
 -- 播放动画。options: loop 循环，speed 倍速，from 起始进度，done() 播完时调用
 function Machine:play(clip, options)
 	options = options or {}
-	self.clip = self.card.clips[clip] or error(self.card.name .. " 没有动画 " .. tostring(clip), 2)
+	self.clip = self.card.clips[clip] or error(say("%s 没有动画 %s", "%s has no animation %s", self.card.name, tostring(clip)), 2)
 	self.name, self.progress, self.speed, self.done = clip, options.from or 0, options.speed or 1, options.done
 	self.loop = options.loop
 	if self.loop == nil then self.loop = self.clip.cyclic end
@@ -191,4 +192,4 @@ plugin.on_mission_frame(function()
 end)
 
 plugin.provide(M)
-plugin.log("%d 种机械：%s", #M.list(), table.concat(M.list(), "、"))
+plugin.log(say("%d 种机械：%s", "%d machines: %s", #M.list(), table.concat(M.list(), " ")))

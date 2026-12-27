@@ -37,7 +37,7 @@ return function(lab)
 	lab.at(1.6, function()
 		game.agent_set_hit_points(man, 100, 0)
 		creatures.strike(robot, {
-			action = "robot_punch", bones = { "Palm2.R", "Palm2.L", "LowerArm.R", "LowerArm.L" }, damage = 23, radius = 0.6, from = 0.1, to = 0.95,
+			action = "robot_punch", bones = { "Palm2.R", "Palm2.L", "LowerArm.R", "LowerArm.L" }, damage = 70, radius = 0.6, from = 0.1, to = 0.95,
 			hit = function(victim, bone)
 				first = { victim = victim, bone = bone, hp = (game.store_agent_hit_points(0, victim, 1)) }
 			end,

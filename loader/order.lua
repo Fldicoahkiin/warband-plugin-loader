@@ -41,10 +41,11 @@ local function sorted(set)
 end
 
 -- plugins: id -> 清单。wanted: 玩家排的顺序 { { id=, on= }, ... }，没有列出的排在后面。
--- host: { wse2 = 版本, module = 模组名, loader = 加载器版本 }
+-- host: { wse2 = 版本, module = 模组名, loader = 加载器版本, say = 取文字的函数 }
 -- 返回加载顺序，和没有加载的原因 id -> 文字。
 function M.resolve(plugins, wanted, host)
 	local rank, off, why = {}, {}, {}
+	local say = host.say
 	for i, entry in ipairs(wanted or {}) do
 		rank[entry.id] = rank[entry.id] or i
 		off[entry.id] = entry.on == false
@@ -52,17 +53,17 @@ function M.resolve(plugins, wanted, host)
 	local alive = {}
 	for id, plugin in pairs(plugins) do
 		if off[id] then
-			why[id] = "已关闭"
+			why[id] = say("已关闭", "turned off")
 		elseif plugin.error then
 			why[id] = plugin.error
 		elseif not M.satisfies(host.loader, plugin.loader) then
-			why[id] = "需要加载器 " .. plugin.loader .. "，当前是 " .. host.loader
+			why[id] = say("需要加载器 %s，当前是 %s", "needs loader %s, this is %s", plugin.loader, host.loader)
 		elseif plugin.wse2 and not M.satisfies(host.wse2, plugin.wse2) then
-			why[id] = "需要 WSE2 " .. plugin.wse2 .. "，当前是 " .. host.wse2
+			why[id] = say("需要 WSE2 %s，当前是 %s", "needs WSE2 %s, this is %s", plugin.wse2, host.wse2)
 		else
 			local fits = plugin.modules == nil
 			for _, name in ipairs(plugin.modules or {}) do fits = fits or name:lower() == host.module:lower() end
-			if fits then alive[id] = plugin else why[id] = "不用于模组 " .. host.module end
+			if fits then alive[id] = plugin else why[id] = say("不用于模组 %s", "not made for the module %s", host.module) end
 		end
 	end
 	-- 冲突时保留玩家排在前面的一个
@@ -80,7 +81,7 @@ function M.resolve(plugins, wanted, host)
 					local loser, winner = other, id
 					if before(other, id) then loser, winner = id, other end
 					alive[loser] = nil
-					why[loser] = "与 " .. winner .. " 冲突"
+					why[loser] = say("与 %s 冲突", "conflicts with %s", winner)
 					if loser == id then break end
 				end
 			end
@@ -96,11 +97,11 @@ function M.resolve(plugins, wanted, host)
 				local found = plugins[other]
 				local text
 				if not found then
-					text = "缺少依赖 " .. other
+					text = say("缺少依赖 %s", "requires %s, which is not installed", other)
 				elseif not alive[other] then
-					text = "依赖的 " .. other .. " 没有加载"
+					text = say("依赖的 %s 没有加载", "requires %s, which did not load", other)
 				elseif not M.satisfies(found.version, needs[other]) then
-					text = "需要 " .. other .. " " .. needs[other] .. "，当前是 " .. tostring(found.version)
+					text = say("需要 %s %s，当前是 %s", "requires %s %s, found %s", other, needs[other], tostring(found.version))
 				end
 				if text then
 					alive[id], why[id], changed = nil, text, true
@@ -130,7 +131,7 @@ function M.resolve(plugins, wanted, host)
 			if not next(waits[id]) then at = i break end
 		end
 		if not at then
-			for _, id in ipairs(left) do why[id] = "加载顺序互相等待：" .. table.concat(left, "、") end
+			for _, id in ipairs(left) do why[id] = say("加载顺序互相等待：%s", "load order goes in a circle: %s", table.concat(left, " ")) end
 			break
 		end
 		local id = table.remove(left, at)

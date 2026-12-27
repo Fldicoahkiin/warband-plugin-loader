@@ -6,6 +6,8 @@
 --   lab.at(秒, 函数)        场景开始后多少秒执行一次
 --   lab.frame(函数)         每帧执行
 --   lab.shot(名称)          请外面的脚本截图
+--   lab.key(扫描码)         请外面的脚本按一下键盘
+--   lab.click(x, y)         请外面的脚本点鼠标，位置是占窗口宽、高的比例
 --   lab.look(目标, 距离, 高度, 角度)  把镜头对准一个位置
 --   lab.done()              结束，写出结果
 local lab = { time = 0, passed = 0, failed = 0, tasks = {}, frames = {} }
@@ -21,7 +23,22 @@ function lab.check(name, ok, note)
 end
 function lab.at(time, call) table.insert(lab.tasks, { time = time, call = call }) end
 function lab.frame(call) table.insert(lab.frames, call) end
-function lab.shot(name) lab.log("SHOT %s", name) end
+-- 外面的脚本照做以前计时停住，后面的步骤不会改变画面
+local function ask(...)
+	lab.asked = (lab.asked or 0) + 1
+	lab.waiting = getTime()
+	lab.log(...)
+end
+function lab.shot(name) ask("SHOT %s", name) end
+function lab.key(code) ask("KEY %d", code) end
+function lab.click(x, y) ask("CLICK %.3f,%.3f", x, y) end
+local function answered()
+	if getTime() - lab.waiting > 5000 then return true end
+	local seen = io.open("lab_done", "r")
+	local count = seen and tonumber(seen:read("*a")) or 0
+	if seen then seen:close() end
+	return count >= lab.asked
+end
 function lab.done()
 	if lab.over then return end
 	lab.over = true
@@ -135,10 +152,17 @@ game.addTrigger(config.template, 0, 0, 0, function()
 		guarded("case", function() dofile("case.lua")(lab) end)
 	end
 	if lab.over then return false end
-	lab.time = (getTime() - began) / 1000
+	if lab.waiting then
+		if answered() then
+			began = began + getTime() - lab.waiting
+			lab.waiting = nil
+		end
+	else
+		lab.time = (getTime() - began) / 1000
+	end
 	for i = #lab.tasks, 1, -1 do
 		local task = lab.tasks[i]
-		if lab.time >= task.time then
+		if not lab.waiting and lab.time >= task.time then
 			table.remove(lab.tasks, i)
 			if not guarded("task", task.call) then return false end
 		end

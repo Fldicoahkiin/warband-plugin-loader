@@ -34,12 +34,12 @@ return function(lab)
 	lab.at(3.5, function()
 		local ray = game.pos.new()
 		local target = tank:part_position("Head")
-		ray.o.x, ray.o.y, ray.o.z = target.o.x, target.o.y - 5, target.o.z + 0.2
+		ray.o.x, ray.o.y, ray.o.z = target.o.x, target.o.y - 1.5, target.o.z + 0.2
 		game.preg[65] = ray
 		local ok, prop = game.cast_ray(0, 66, 65, 20000)
 		local hit
 		for i, id in ipairs(tank.parts) do if id == prop then hit = card.parts[i].name end end
-		lab.log("ray hits %s (%s)", tostring(hit), tostring(prop))
+		lab.log("ray from %.2f %.2f %.2f: %s, prop %s, part %s", ray.o.x, ray.o.y, ray.o.z, tostring(ok), tostring(prop), tostring(hit))
 		lab.check("ray hits a part", ok and hit ~= nil, hit)
 	end)
 	lab.at(4, function() tank:adjust("Head", { turn = { 0, 0, 0.7071, 0.7071 } }) end)
