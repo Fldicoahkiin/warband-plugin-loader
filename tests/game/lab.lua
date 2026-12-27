@@ -60,7 +60,7 @@ local function template(name)
 	error("没有任务模板 " .. name)
 end
 
-local skipped, launched, mission = false, false, false
+local skipped, launched, mission, began = false, false, false, 0
 game.hookOperation("jump_to_menu", function(menu)
 	if skipped then return true end
 	skipped = true
@@ -111,7 +111,7 @@ end)
 game.addTrigger(config.template, 0, 0, 0, function()
 	if not mission then
 		mission = true
-		lab.start = getTime()
+		began = getTime()
 		lab.player = game.get_player_agent_no(0)
 		game.agent_get_position(61, lab.player)
 		lab.origin = game.preg[61].o
@@ -119,7 +119,7 @@ game.addTrigger(config.template, 0, 0, 0, function()
 		guarded("case", function() dofile("case.lua")(lab) end)
 	end
 	if lab.over then return false end
-	lab.time = (getTime() - lab.start) / 1000
+	lab.time = (getTime() - began) / 1000
 	for i = #lab.tasks, 1, -1 do
 		local task = lab.tasks[i]
 		if lab.time >= task.time then
