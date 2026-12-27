@@ -8,6 +8,14 @@ local function there()
 	return fox and (game.agent_is_active(fox)) and (game.agent_is_alive(fox))
 end
 
+-- 把 61 号位置放到玩家旁边，x 向右，y 向前
+local function beside(player, x, y)
+	game.agent_get_position(61, player)
+	local pos = game.preg[61]
+	pos:move({ x = x, y = y, z = 0 })
+	game.preg[61] = pos
+end
+
 local function call_fox()
 	local player = game.get_player_agent_no(0)
 	if player < 0 or there() then return end
@@ -15,8 +23,7 @@ local function call_fox()
 	local troop = 3
 	local race = game.troop_get_type(0, troop)
 	game.troop_set_type(troop, creatures.card("fox").race)
-	game.agent_get_position(61, player)
-	game.preg[61]:move({ x = 1.5, y = 1, z = 0 })
+	beside(player, 1.5, 1)
 	game.set_spawn_position(61)
 	game.spawn_agent(troop)
 	fox = game.reg[0]
@@ -29,8 +36,7 @@ end
 local function call_mount()
 	local player, item = game.get_player_agent_no(0), creatures.card("fox").item
 	if player < 0 or not item then return end
-	game.agent_get_position(61, player)
-	game.preg[61]:move({ x = -1.5, y = 1, z = 0 })
+	beside(player, -1.5, 1)
 	game.set_spawn_position(61)
 	game.spawn_horse(item, 0)
 	return game.reg[0]
@@ -59,15 +65,16 @@ plugin.on_mission_frame(function()
 	if not there() or getTime() - last < 200 then return end
 	last = getTime()
 	local enemy = nearest_enemy(12)
+	-- 有敌人就追敌人，没有就跟着玩家
+	local goal = enemy and enemy.agent or game.get_player_agent_no(0)
+	game.agent_get_position(61, goal)
+	game.agent_set_scripted_destination(fox, 61, 1)
+	game.agent_set_look_target_agent(fox, goal)
 	if enemy and enemy.away < 2 and last > resting then
 		resting = last + 1500
 		-- 播放扑咬的动作，嘴碰到谁谁受伤，同一次只伤一次
-		creatures.strike(fox, { action = "fox_survey", bones = { "b_Head_05" }, radius = 0.4, damage = plugin.settings.damage, from = 0.05, to = 0.5 })
-		return
+		creatures.strike(fox, { action = "fox_survey", bones = { "b_Head_05" }, radius = 0.5, damage = plugin.settings.damage, from = 0.05, to = 0.6 })
 	end
-	-- 有敌人就追敌人，没有就跟着玩家
-	game.agent_get_position(61, enemy and enemy.agent or game.get_player_agent_no(0))
-	game.agent_set_scripted_destination(fox, 61, 1)
 end)
 
 plugin.provide({ call = call_fox, mount = call_mount, agent = function() return there() and fox or nil end })

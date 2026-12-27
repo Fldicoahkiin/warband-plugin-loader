@@ -157,6 +157,7 @@ game.display_message(plugin.spaced(plugin.say("还剩 %d 个敌人", "%d enemies
 ## 容易出错的地方
 
 - **坐标的单位。** `game.pos` 里是米。位置命令的数值参数要除以 `game.set_fixed_point_multiplier` 设的倍数，建议在每个用到它的函数里先设成 1000。
+- **`game.preg[1]` 每次读出来都是一份副本。** 先放进变量，改完再写回去：`local pos = game.preg[1]; pos:move({ x = 1, y = 0, z = 0 }); game.preg[1] = pos`。
 - **能成立或不成立的命令**（`agent_is_alive`、`key_clicked` 等）返回布尔值，后面可能还跟着别的值。放进函数参数或表里时多加一层括号：`f((game.agent_is_alive(agent)))`。
 - **取值的命令**第一个参数写 0，结果从返回值拿：`local hp = game.store_agent_hit_points(0, agent, 1)`。
 - **编号不要写死。** 不同模组里同一件物品的编号不同，从 `../item_kinds1.txt` 这样的编译表按名称找，写法见 [plugins/creatures/main.lua](../plugins/creatures/main.lua) 开头。

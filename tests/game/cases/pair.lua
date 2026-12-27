@@ -70,8 +70,9 @@ return function(lab)
 	end)
 	lab.at(5.8, function()
 		game.agent_get_position(61, friend.agent())
-		game.preg[62] = game.preg[61]
-		game.preg[62]:move({ x = 0, y = 5, z = 0 })
+		local pos = game.preg[61]
+		pos:move({ x = 0, y = 5, z = 0 })
+		game.preg[62] = pos
 		game.set_spawn_position(62)
 		game.spawn_agent(15)
 		enemy = game.reg[0]
