@@ -17,6 +17,11 @@ param(
     [int] $Scene = 4,
     [int] $Seconds = 40,
     [double[]] $NewGame = @(0.144, 0.414),
+    # 载入第一个存档，而不是开新游戏。三次点击的位置，占窗口宽、高的比例
+    [switch] $Load,
+    [double[]] $LoadGame = @(0.144, 0.459),
+    [double[]] $LoadSlot = @(0.18, 0.18),
+    [double[]] $LoadButton = @(0.777, 0.928),
     [switch] $KeepLua
 )
 $ErrorActionPreference = 'Stop'
@@ -42,10 +47,11 @@ try {
     # 与玩家的安装方式相同：加载器和插件放在游戏根目录，模组里只有一行
     $repo = Resolve-Path "$PSScriptRoot\..\.."
     robocopy "$repo\plugins" "$GameDir\plugins" /E /NFL /NDL /NJH /NJS | Out-Null
+    robocopy "$PSScriptRoot\plugins" "$GameDir\plugins" /E /NFL /NDL /NJH /NJS | Out-Null
     robocopy "$repo\loader" "$GameDir\plugins\loader" /E /NFL /NDL /NJH /NJS | Out-Null
     if (Test-Path $log) { Clear-Content $log }
     $plain = New-Object Text.UTF8Encoding $false
-    [IO.File]::WriteAllText("$lua\lab_config.lua", "return { template = `"$Template`", scene = $Scene, seconds = $Seconds, arch = `"$Arch`" }`n", $plain)
+    [IO.File]::WriteAllText("$lua\lab_config.lua", "return { template = `"$Template`", scene = $Scene, seconds = $Seconds, arch = `"$Arch`", load = $("$Load".ToLower()) }`n", $plain)
     if (-not $KeepLua) { [IO.File]::WriteAllText("$lua\main.lua", "dofile(`"../../../plugins/loader/init.lua`")`ndofile(`"lab.lua`")`n", $plain) }
     $settings = Join-Path $Out 'config'
     New-Item -ItemType Directory -Force $settings | Out-Null
@@ -88,8 +94,18 @@ try {
     if (-not (Wait-Log 'LAB ready' 90)) { throw '脚本没有加载' }
     Start-Sleep 5
     Set-GameFront $game
-    Send-GameClick $game $NewGame[0] $NewGame[1]; Start-Sleep 5
-    for ($i = 0; $i -lt 10 -and -not (Wait-Log 'LAB skipped' 2); $i++) { Send-GameClick $game 0.333 0.668 }
+    if ($Load) {
+        Save-Window "$Out\$name-0menu.png"
+        Send-GameClick $game $LoadGame[0] $LoadGame[1]; Start-Sleep 3
+        Save-Window "$Out\$name-1slots.png"
+        Send-GameClick $game $LoadSlot[0] $LoadSlot[1]; Start-Sleep 1
+        Send-GameClick $game $LoadButton[0] $LoadButton[1]; Start-Sleep 5
+        Save-Window "$Out\$name-2loaded.png"
+    }
+    else {
+        Send-GameClick $game $NewGame[0] $NewGame[1]; Start-Sleep 5
+        for ($i = 0; $i -lt 10 -and -not (Wait-Log 'LAB skipped' 2); $i++) { Send-GameClick $game 0.333 0.668 }
+    }
     for ($i = 0; $i -lt 8 -and -not (Wait-Log 'LAB map' 2); $i++) { Send-GameKey $game 0x39 800 }
     if (-not (Wait-Log 'LAB mission' 60)) { Save-Window "$Out\$name-stuck.png"; throw '没有进入场景' }
     $shots = 0; $until = (Get-Date).AddSeconds($Seconds + 40)

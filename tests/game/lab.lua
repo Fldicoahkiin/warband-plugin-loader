@@ -60,7 +60,8 @@ local function template(name)
 	error("没有任务模板 " .. name)
 end
 
-local skipped, launched, mission, began = false, false, false, 0
+-- 载入存档时没有建角，直接就在大地图上
+local skipped, launched, mission, began = config.load, false, false, 0
 game.hookOperation("jump_to_menu", function(menu)
 	if skipped then return true end
 	skipped = true
@@ -88,6 +89,8 @@ local function enter()
 	game.jump_to_menu(menu("menu_camp"))
 end
 game.hookOperation("set_background_mesh", function()
+	-- 任务结束后先回到扎营菜单
+	if lab.finish_on_map then game.change_screen_map() end
 	if not entering then return true end
 	entering = false
 	guarded("scene", function()
@@ -103,8 +106,21 @@ end)
 for _, name in ipairs({ "dialog_box", "tutorial_box" }) do
 	game.hookOperation(name, function() return false end)
 end
+local waiting = 0
 game.hookScript(game.script.game_get_date_text, function()
 	if skipped and not launched then guarded("enter", enter) end
+	-- save 用例回到大地图后自动存档
+	if lab.finish_on_map then
+		if waiting == 0 then
+			lab.log("LAB saving")
+			game.OnSave = function(slot)
+				lab.log("saved slot %d", slot)
+				lab.done()
+			end
+			game.auto_save()
+		end
+		waiting = 1
+	end
 	return true
 end)
 
