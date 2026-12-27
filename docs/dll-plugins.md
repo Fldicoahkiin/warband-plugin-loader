@@ -1,6 +1,6 @@
 # DLL 插件
 
-[写插件](writing-plugins.md) · **DLL 插件** · [引擎能力](engine.md)
+[写插件](writing-plugins.md) · **DLL 插件** · [引擎能力](engine.md) · [English](en/dll-plugins.md)
 
 Lua 做不到的事，例如给场景物件装骨架、跑物理计算，可以写成 DLL。能用 Lua 就用 Lua：DLL 写错会让整个游戏崩溃，而且 32 位和 64 位要各编译一份。
 
@@ -57,7 +57,7 @@ int entity = host->offset("mbMissionObject", "m_entity");
 int size = host->size("mbMissionObject");
 ```
 
-- 名称找不到，或者有几个同名重载时返回 `nullptr`。重载用编译器修饰过的全名，以 `?` 开头，64 位和 32 位的写法不同。
+- 名称找不到，或者有几个同名重载时，`symbol` 返回 `nullptr`，`offset` 和 `size` 返回 -1。重载用编译器修饰过的全名，以 `?` 开头，64 位和 32 位的写法不同。
 - 把要用的名称在 `plugin_open` 里一次查完，少一个就返回说明文字，不要带着空指针继续。[prop_rigs.cpp](../native/prop_rigs/prop_rigs.cpp) 里的 `Engine::load` 是现成的写法。
 - 32 位程序经过整体优化，有的函数把参数放在寄存器里。调用前用反汇编确认，或者换一个函数。
 - 引擎用自己的内存分配函数，交给引擎保管的内存也要用它分配：64 位是 `??2@YAPEAX_K@Z`，32 位是 `??2@YAPAXI@Z`。

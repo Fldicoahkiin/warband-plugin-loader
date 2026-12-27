@@ -1,6 +1,6 @@
 # 安装、卸载和排错
 
-[README](../README.md) · **安装** · [教程](tutorial.md) · [写插件](writing-plugins.md)
+[README](../README.md) · **安装** · [教程](tutorial.md) · [写插件](writing-plugins.md) · [English](en/install.md)
 
 需要 Windows 和 [WSE2](https://www.wse2.com)。每个 WSE2 版本实测到什么程度见[版本实测表](engine.md#版本实测表)。
 

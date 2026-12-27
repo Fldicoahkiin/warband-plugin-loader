@@ -1,6 +1,6 @@
 # 引擎能做什么、不能做什么
 
-[写插件](writing-plugins.md) · [DLL 插件](dll-plugins.md) · **引擎能力** · [开发](development.md)
+[写插件](writing-plugins.md) · [DLL 插件](dll-plugins.md) · **引擎能力** · [开发](development.md) · [English](en/engine.md)
 
 WSE2 里和插件、外来骨架有关的行为。每一条都在真实游戏里试过，写着用哪个用例可以重现；没有写用例的，是从程序和 `.pdb` 里读出来的。主要版本是 WSE2 1.1.5.9 的 64 位客户端，其他版本见[版本实测表](#版本实测表)。
 

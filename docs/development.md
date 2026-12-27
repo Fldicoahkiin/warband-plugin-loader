@@ -1,6 +1,6 @@
 # 开发加载器
 
-[README](../README.md) · [写插件](writing-plugins.md) · **开发** · [引擎能力](engine.md)
+[README](../README.md) · [写插件](writing-plugins.md) · **开发** · [引擎能力](engine.md) · [English](en/development.md)
 
 写插件不需要看这一页。
 

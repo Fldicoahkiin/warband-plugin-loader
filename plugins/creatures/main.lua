@@ -275,7 +275,7 @@ local function standard(skeleton)
 end
 
 local muted = {}
--- 关掉或打开一根骨骼的受击，只影响 strike 判定
+-- 关掉或打开一根骨骼的受击，不影响引擎自己的武器
 function M.set_hit(agent, bone, on)
 	local card = M.kind(agent)
 	local id = type(bone) == "string" and card.bones[bone].id or bone

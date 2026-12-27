@@ -1,6 +1,6 @@
 # creatures：外来骨架的生物
 
-[写插件](writing-plugins.md) · **creatures** · [machines](machines.md) · [prop_rigs](prop-rigs.md)
+[写插件](writing-plugins.md) · **creatures** · [machines](machines.md) · [prop_rigs](prop-rigs.md) · [English](en/creatures.md)
 
 让 oh-my-openbrf 导入的生物在游戏里活动。装好以后不用写代码：用这个种族的兵种、这匹坐骑一出现在场景里，就会用自己的动作站、走、跑、受击和死亡。要它攻击、说话、和人做双人动作时，在自己的插件里调用下面的函数。
 
@@ -58,7 +58,7 @@ creatures.strike(wolf, {
 | 函数 | 作用 |
 |---|---|
 | `touch(agent, bones, options)` | 这几根骨骼此刻碰到谁。返回 agent、对方的骨骼编号和位置，没有碰到返回 `nil`。`options` 有 `radius`、`any` 和 `skip`（不再算的 agent 集合） |
-| `set_hit(agent, bone, on)` | 关掉或打开一根骨骼的受击，只影响 `strike` 和 `touch`，不影响引擎自己的武器 |
+| `set_hit(agent, bone, on)` | 关掉或打开一根骨骼的受击，影响这个插件和 prop_rigs 的全部命中判定，不影响引擎自己的武器 |
 | `reach(spans, options)` | 任意几个胶囊碰到谁，`spans` 用 `span(pos, bone)` 算出。陷阱、落石这类没有 agent 的东西用它 |
 
 引擎自己的刀剑弓箭打外来生物不需要任何代码，按导入时生成的受击范围计算。

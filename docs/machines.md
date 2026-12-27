@@ -1,6 +1,6 @@
 # machines：机械和机关
 
-[写插件](writing-plugins.md) · [creatures](creatures.md) · **machines** · [prop_rigs](prop-rigs.md)
+[写插件](writing-plugins.md) · [creatures](creatures.md) · **machines** · [prop_rigs](prop-rigs.md) · [English](en/machines.md)
 
 由硬零件组成的东西：坦克、投石机、闸门、升降台。每个零件是一个普通场景物件，有自己的碰撞，按导入的动画逐帧摆放，能站人、能挡箭。只用 Lua，不需要 DLL。
 

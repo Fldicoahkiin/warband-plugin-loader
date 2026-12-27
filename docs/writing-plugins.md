@@ -1,6 +1,6 @@
 # 写插件
 
-[README](../README.md) · **写插件** · [creatures](creatures.md) · [machines](machines.md) · [prop_rigs](prop-rigs.md) · [DLL 插件](dll-plugins.md) · [引擎能力](engine.md)
+[README](../README.md) · **写插件** · [creatures](creatures.md) · [machines](machines.md) · [prop_rigs](prop-rigs.md) · [DLL 插件](dll-plugins.md) · [引擎能力](engine.md) · [English](en/writing-plugins.md)
 
 一个插件是一个文件夹，放在游戏根目录的 `plugins` 里，所有模组都能用。最快的开始方式是复制 [examples/kill_counter](../examples/kill_counter)，改文件夹名和 `id`。
 

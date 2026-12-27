@@ -1,6 +1,6 @@
 # prop_rigs：会动的场景物件
 
-[写插件](writing-plugins.md) · [creatures](creatures.md) · [machines](machines.md) · **prop_rigs**
+[写插件](writing-plugins.md) · [creatures](creatures.md) · [machines](machines.md) · **prop_rigs** · [English](en/prop-rigs.md)
 
 给一个普通场景物件装上导入的骨架、模型和动作：飘动的旗帜、藤蔓、吊桥的铁链、捕兽夹、笼子里的动物。不占人物名额，也没有人物的走路和战斗逻辑。引擎本身没有这个功能，由 `prop_rigs_x64.dll` 提供，所以要装加载器的 DLL 部分。
 
