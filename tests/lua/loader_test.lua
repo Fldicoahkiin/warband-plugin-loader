@@ -229,6 +229,11 @@ test("一个加载失败，依赖它的不加载，其他照常", function()
 	equal(loader.why.uses, nil, "用到接口的")
 	equal(loader.why.syntax:match("^plugin.lua 有错") ~= nil, true, "清单写错")
 end)
+test("插件文件写错时日志指出是哪个文件哪一行", function()
+	local loader = boot({ [P .. "typo/plugin.lua"] = "return {}", [P .. "typo/main.lua"] = "dofile('part.lua')", [P .. "typo/part.lua"] = "local a = 1\nlocal b = = 2" })
+	local log = table.concat(loader.lines, "\n")
+	equal(log:find("typo/part.lua:2:", 1, true) ~= nil, true, "日志\n" .. log)
+end)
 test("存档数据按插件分开，拆掉再装回来还在", function()
 	local counter = { [P .. "counter/plugin.lua"] = "return {}",
 		[P .. "counter/main.lua"] = "game.hookScript('tick', function() local d = plugin.data() d.n = (d.n or 0) + 1 end); plugin.on_load = function() seen = plugin.data().n end; plugin.provide({ n = function() return plugin.data().n end })" }

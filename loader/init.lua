@@ -121,7 +121,10 @@ local function wanted()
 end
 
 -- 玩家要不要这个插件，不管它这次有没有加载成功
-function loader.enabled(id) return loader.switches[id] ~= false and not (loader.off[id] and loader.switches[id] == nil) end
+function loader.enabled(id)
+	if loader.switches[id] ~= nil then return loader.switches[id] end
+	return not loader.off[id]
+end
 function loader.switch(id, on)
 	loader.switches[id] = on
 	mkdir(DATA)
@@ -223,9 +226,11 @@ local function start(id)
 	-- 每个插件有自己的全局表，互相不会改到对方的变量
 	local env = setmetatable({ plugin = manifest.object }, { __index = _G })
 	env._G = env
+	-- 先找自己文件夹里的，没有才按模组的 lua 文件夹找
 	local function inside(path)
-		local chunk, why = loadfile(manifest.folder .. path)
-		if not chunk then chunk, why = loadfile(path) end
+		local own = io.open(manifest.folder .. path, "r")
+		if own then own:close() end
+		local chunk, why = loadfile(own and manifest.folder .. path or path)
 		if not chunk then error(why, 3) end
 		return setfenv(chunk, env)
 	end
