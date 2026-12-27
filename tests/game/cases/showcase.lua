@@ -14,13 +14,15 @@ return function(lab)
 		game.position_set_z_to_ground_level(62)
 		return game.preg[62]
 	end
+	local troops = { robot = 3, fox = 4 }
 	local function spawn(name, x, y, turn)
-		game.troop_set_type(3, name and creatures.card(name).race or 0)
+		local troop = troops[name] or 5
+		if name then game.troop_set_type(troop, creatures.card(name).race) end
 		local pos = ground(x, y)
 		pos:rotZ(turn or 0)
 		game.preg[62] = pos
 		game.set_spawn_position(62)
-		game.spawn_agent(3)
+		game.spawn_agent(troop)
 		local agent = game.reg[0]
 		game.agent_set_team(agent, (game.agent_get_team(0, lab.player)))
 		for slot = 0, 7 do

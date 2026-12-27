@@ -47,11 +47,9 @@ return function(lab)
 
 	-- 同一只狐狸作为人物站在旁边，两边播放同一个动作，骨头位置应当一致
 	lab.at(3.4, function()
-		game.troop_set_type(3, card.race)
 		game.preg[62] = at(1.6, 6)
 		game.set_spawn_position(62)
-		game.spawn_agent(3)
-		fox = game.reg[0]
+		fox = creatures.spawn(card.name, 3)
 		game.agent_set_team(fox, (game.agent_get_team(0, lab.player)))
 	end)
 	lab.at(4, function()

@@ -8,20 +8,21 @@ return function(lab)
 		if id then items[id], n = n, n + 1 end
 	end
 	local names, agents = { "robot", "soldier", "xbot" }, {}
-	local function spawn(name, x, y)
-		game.troop_set_type(3, creatures.card(name).race)
+	-- 换装备时引擎按兵种的种族重建外形，所以每种生物单独用一个兵种，种族不再改回去
+	local function spawn(name, troop, x, y)
+		game.troop_set_type(troop, creatures.card(name).race)
 		local pos = game.pos.new()
 		pos.o.x, pos.o.y, pos.o.z = lab.origin.x + x, lab.origin.y + y, lab.origin.z
 		game.preg[62] = pos
 		game.set_spawn_position(62)
-		game.spawn_agent(3)
+		game.spawn_agent(troop)
 		local agent = game.reg[0]
 		game.agent_set_team(agent, (game.agent_get_team(0, lab.player)))
 		return agent
 	end
 	lab.at(1, function()
 		for i, name in ipairs(names) do
-			local agent = spawn(name, i * 2.2 - 4.4, 8)
+			local agent = spawn(name, i + 2, i * 2.2 - 4.4, 8)
 			agents[name] = agent
 			for slot = 0, 5 do
 				local own = game.agent_get_item_slot(0, agent, slot)
@@ -69,7 +70,6 @@ return function(lab)
 	-- 坐骑沿坡走一段
 	local horse, rider
 	lab.at(6, function()
-		game.troop_set_type(3, 0)
 		local pos = game.pos.new()
 		pos.o.x, pos.o.y, pos.o.z = lab.origin.x + 8, lab.origin.y + 6, lab.origin.z
 		game.preg[62] = pos

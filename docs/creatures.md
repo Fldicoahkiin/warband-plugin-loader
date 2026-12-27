@@ -2,7 +2,7 @@
 
 [写插件](writing-plugins.md) · **creatures** · [machines](machines.md) · [prop_rigs](prop-rigs.md) · [English](en/creatures.md)
 
-让 oh-my-openbrf 导入的生物在游戏里活动。装好以后不用写代码：用这个种族的兵种、这匹坐骑一出现在场景里，就会用自己的动作站、走、跑、受击和死亡。要它攻击、说话、和人做双人动作时，在自己的插件里调用下面的函数。
+让 oh-my-openbrf 导入的生物在游戏里活动。装好以后不用写代码：用这个种族的兵种、这匹坐骑一出现在场景里，就会用自己的动作站、走、跑、受击和死亡，由引擎的 AI 指挥。要它攻击、说话、和人做双人动作时，在自己的插件里调用下面的函数。
 
 ```lua
 -- plugin.lua 里写 requires = { creatures = ">=1.0" }
@@ -10,6 +10,26 @@ local creatures = plugin.use("creatures")
 ```
 
 `agent` 是引擎的 agent 编号。名称都以导入时的为准，列在模组的 `lua/creatures/<名称>.lua` 里。
+
+## 让它出现在战场上
+
+临时叫一只：
+
+```lua
+game.set_spawn_position(61)
+local fox = creatures.spawn("fox", troop)   -- 借用 troop 这个兵种的生命、属性和装备
+```
+
+让一个兵种一直是这种生物，在进战场以前改一次它的种族，它就会随部队出现：
+
+```lua
+game.troop_set_type(troop, creatures.card("ogre").race)
+```
+
+不要在战场上临时改种族又忘了改回来：引擎随时按兵种现在的种族处理场上所有这个兵种的人，骨架对不上就会退出。`spawn` 已经处理好了。会换装备的生物请单独给一个兵种，换装备时引擎按兵种的种族重建外形。
+
+- 生物的兵种不能骑着马上场，引擎会报错退出，所以插件会拿掉它的马。上场以后可以再骑。
+- 盔甲、靴子和手套按人的骨架制作，套在别的骨架上会扭成一团，插件会在它出现时脱掉。武器、盾牌和头盔照常使用。不想脱时在菜单里关掉「脱掉人的盔甲、靴子和手套」。
 
 ## 查询
 
@@ -25,6 +45,11 @@ local creatures = plugin.use("creatures")
 ## 动作
 
 `play(agent, action, channel)` 播放一个动作。`channel` 不写时是 0，全身一起动；人形生物的 1 号通道只动上半身。
+
+- 攻击、受击这类只播一遍的动作，播完自己回到站或走。
+- 站、走、跑和其他循环动作会一直播放，直到换动作或调用 `rest`。循环动作里除了站和走跑，播放时人物停在原地。
+
+`rest(agent)` 停下指定的动作，重新由引擎按它在站还是在走来选。
 
 `face(agent, shape)` 换成模型文件里的一种表情，不写 `shape` 恢复原样。表情和动作可以同时播放。
 
@@ -42,12 +67,28 @@ end)
 
 ## 攻击
 
+最省事的是说明一次怎么打，以后这种生物走到敌人跟前就自己出手：
+
+```lua
+creatures.fight("wolf", {
+	action = "wolf_bite", bones = { "Head", "Jaw" },
+	from = 0.2, to = 0.6, damage = 35,
+	reach = 2,       -- 离敌人多近才出手，单位米
+	every = 1.5,     -- 两次攻击隔几秒
+})
+```
+
+可以给一个列表，每次随便挑一种。拿武器的人形写 `weapon = true`：手里的武器按长度算进判定，伤害取武器的，出手距离也跟着武器长度变。玩家自己操纵的不会自动出手。
+
+要自己决定什么时候打，用 `strike`：
+
 ```lua
 creatures.strike(wolf, {
 	action = "wolf_bite",
 	bones = { "Head", "Jaw" },   -- 用哪几根骨骼打人
 	from = 0.2, to = 0.6,        -- 动作进行到哪一段才算数
 	damage = 35,
+	weapon = false,              -- 为真时手里的武器也算
 	radius = 0.1,                -- 加粗多少米，不写是 0
 	hit = function(victim, bone, at) return 50 end,   -- 可以不写。返回数字改伤害，返回 0 表示只碰到
 })

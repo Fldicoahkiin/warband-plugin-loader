@@ -79,7 +79,9 @@ Press L to call one you can ride. Walk up to it and press F to mount. In a campa
 1. In oh-my-openbrf, select `fox`, click "Actions", choose `fox_survey`, then click "Edit action".
 2. Drag the dots at both ends of the timeline to keep frames 10 to 30. Set "Seconds" to `0.6`.
 3. Stop at frame 20, add an event and name it `bite`.
-4. Change the action name to `fox_bite`, preview and confirm.
+4. Under "Save as new action", enter `fox_bite`, then click "Preview changes" and "Confirm and save".
+
+The word `bite` in the name marks it as an attack: it plays once and then returns to standing or walking.
 
 ![The timeline](../images/timeline.png)
 
@@ -94,7 +96,7 @@ You can also write this in a settings file, so it is applied again the next time
     {"name": "fox_stand", "clip": "Survey"},
     {"name": "fox_walk", "clip": "Walk"},
     {"name": "fox_run", "clip": "Run"},
-    {"name": "fox_bite", "clip": "Survey", "start": 10, "end": 30, "seconds": 0.6, "cyclic": false,
+    {"name": "fox_bite", "clip": "Survey", "start": 10, "end": 30, "seconds": 0.6,
      "events": [{"name": "bite", "frame": 20}]}
   ],
   "uses": {"stand": "fox_stand", "walk": "fox_walk", "run": "fox_run", "attack": "fox_bite"}
@@ -153,12 +155,12 @@ The engine's own swords and arrows use these capsules, and so does `creatures.st
 <a id="faq"></a>
 ## Common problems
 
-**The game quits as soon as a battle starts, with `Incorrect skeleton type for anim`.** The creatures plugin is not running. Press F10, see whether it is red, and click it to read why.
+**The game quits as soon as a battle starts, with `Incorrect skeleton type for anim`.** Usually the creatures plugin is not running: press F10, see whether it is red, and click it to read why. It also happens when a plugin changes the race of a troop during a battle, see [creatures](creatures.md).
 
 **The fox lies on its side, faces backwards or is too big.** Import again under the same name and change "Turn" and "Height".
 
 **The model is all white or glows.** The texture was not found. GLB carries its textures. For FBX, put the textures in the same folder.
 
-**The feet slide on the ground.** The speed of the walk action does not match the movement speed. Change its length in "Edit action".
+**The feet slide on the ground.** This happens when the walk or run action has a fixed length. Import again without `seconds` for these two actions, and the steps follow the movement speed.
 
 **The action stutters.** The first and last pose of a looping action differ. Shorten the range on the timeline to a stretch that starts and ends in the same pose.

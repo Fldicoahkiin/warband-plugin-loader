@@ -98,7 +98,7 @@ local entering = false
 local function enter()
 	launched = true
 	lab.log("LAB map")
-	if lab.on_map then guarded("map", lab.on_map) end
+	guarded("map", function() dofile("map.lua") end)
 	entering = true
 	game.jump_to_menu(menu("menu_camp"))
 end

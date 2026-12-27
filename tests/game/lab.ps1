@@ -52,6 +52,9 @@ try {
     Copy-Item $Opcodes "$lua\msfiles\header_operations.py" -Force
     Copy-Item "$PSScriptRoot\lab.lua" "$lua\lab.lua" -Force
     Copy-Item $Case "$lua\case.lua" -Force
+    # 有的用例要在进战场以前先改好兵种，写在同名的 .map.lua 里
+    $before = $Case -replace '\.lua$', '.map.lua'
+    if (Test-Path $before) { Copy-Item $before "$lua\map.lua" -Force } else { [IO.File]::WriteAllText("$lua\map.lua", '') }
     # 与玩家的安装方式相同：加载器和插件放在游戏根目录，模组里只有一行
     $repo = Resolve-Path "$PSScriptRoot\..\.."
     robocopy "$repo\plugins" "$GameDir\plugins" /E /NFL /NDL /NJH /NJS | Out-Null

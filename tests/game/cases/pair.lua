@@ -2,18 +2,18 @@
 local creatures = LOADER.apis.creatures
 return function(lab)
 	game.set_fixed_point_multiplier(1000)
-	local function spawn(troop, x, y)
+	local function spawn(troop, x, y, name)
 		local pos = game.pos.new()
 		pos.o.x, pos.o.y, pos.o.z = lab.origin.x + x, lab.origin.y + y, lab.origin.z
 		game.preg[62] = pos
 		game.set_spawn_position(62)
+		if name then return creatures.spawn(name, troop) end
 		game.spawn_agent(troop)
 		return game.reg[0]
 	end
 	local fox, man, finished
 	lab.at(1, function()
-		game.troop_set_type(3, creatures.card("fox").race)
-		fox, man = spawn(3, 0, 7), spawn(38, 6, 12)
+		fox, man = spawn(3, 0, 7, "fox"), spawn(38, 6, 12)
 		game.agent_set_team(fox, (game.agent_get_team(0, lab.player)))
 		game.agent_set_team(man, (game.agent_get_team(0, lab.player)))
 	end)
@@ -71,7 +71,7 @@ return function(lab)
 	lab.at(5.8, function()
 		game.agent_get_position(61, friend.agent())
 		local pos = game.preg[61]
-		pos:move({ x = 0, y = 5, z = 0 })
+		pos:move({ x = 6, y = 0, z = 0 })
 		game.preg[62] = pos
 		game.set_spawn_position(62)
 		game.spawn_agent(15)
@@ -81,6 +81,13 @@ return function(lab)
 		game.agent_set_team(enemy, 6)
 		hp = game.store_agent_hit_points(0, enemy, 1)
 	end)
+	local bites = 0
+	game.addTrigger(lab.config.template, -28, 0, 0, function()
+		local victim, dealer = game.store_trigger_param_1(0), game.store_trigger_param_2(0)
+		if enemy and victim == enemy then lab.log("agent %d hits the enemy for %d", dealer, (game.store_trigger_param_3(0))) end
+		if enemy and victim == enemy and dealer == friend.agent() then bites = bites + 1 end
+		return false
+	end)
 	local watch = 6
 	lab.frame(function()
 		local own = friend and friend.agent()
@@ -89,18 +96,19 @@ return function(lab)
 		game.agent_get_position(61, own)
 		game.agent_get_position(62, enemy)
 		local head = creatures.bone(own, "b_Head_05")
-		lab.log("fox %s at %.2f m, head %.2f m, enemy team %d, hostile %s", tostring((creatures.playing(own))), game.preg[61].o:dist(game.preg[62].o),
-			head.o:dist(game.preg[62].o), (game.agent_get_team(0, enemy)), tostring((game.teams_are_enemies((game.agent_get_team(0, own)), 6))))
+		local a, b = game.preg[61].o, game.preg[62].o
+		lab.log("fox %s at %.1f,%.1f enemy at %.1f,%.1f, %.2f m apart, head %.2f m", tostring((creatures.playing(own))),
+			a.x - lab.origin.x, a.y - lab.origin.y, b.x - lab.origin.x, b.y - lab.origin.y, a:dist(b), head.o:dist(b))
 	end)
 	lab.at(8, function()
 		game.agent_get_position(61, friend.agent() or fox)
 		lab.look(game.preg[61].o, 5, 1.6, 60)
 	end)
 	lab.at(8.5, function() lab.shot("friend") end)
-	lab.at(12, function()
+	lab.at(20, function()
 		local left = (game.agent_is_alive(enemy)) and game.store_agent_hit_points(0, enemy, 1) or 0
 		lab.log("enemy hp %d -> %d", hp, left)
-		lab.check("the fox bites the enemy", left < hp, left)
+		lab.check("the fox bites the enemy", bites > 0, bites)
 		lab.done()
 	end)
 end

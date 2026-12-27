@@ -8,5 +8,6 @@ return {
 	wse2 = ">=1.1.5.7",
 	settings = {
 		automatic = { default = true, name = { zh = "生成时自动换上自己的动作", en = "Use own actions as soon as one spawns" } },
+		strip = { default = true, name = { zh = "脱掉人的盔甲、靴子和手套", en = "Take off human armour, boots and gloves" } },
 	},
 }

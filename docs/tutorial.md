@@ -79,7 +79,9 @@ openbrf-studio --module "$MOD" --game "$GAME" --json import Fox.glb --name fox -
 1. 在 oh-my-openbrf 里选中 `fox`，点「动作」，选 `fox_survey`，再点「编辑动作」。
 2. 拖动时间轴两端的圆点，留下第 10 到 30 帧，时长填 `0.6` 秒。
 3. 停在第 20 帧，添加事件，名称填 `bite`。
-4. 动作名改成 `fox_bite`，预览、确认。
+4. 「存成新动作」填 `fox_bite`，再点「预览变更」和「确认并保存」。
+
+名称里的 `bite` 说明它是攻击：只播一遍，播完回到站或走。
 
 ![时间轴](images/timeline.png)
 
@@ -94,7 +96,7 @@ openbrf-studio --module "$MOD" --game "$GAME" --json import Fox.glb --name fox -
     {"name": "fox_stand", "clip": "Survey"},
     {"name": "fox_walk", "clip": "Walk"},
     {"name": "fox_run", "clip": "Run"},
-    {"name": "fox_bite", "clip": "Survey", "start": 10, "end": 30, "seconds": 0.6, "cyclic": false,
+    {"name": "fox_bite", "clip": "Survey", "start": 10, "end": 30, "seconds": 0.6,
      "events": [{"name": "bite", "frame": 20}]}
   ],
   "uses": {"stand": "fox_stand", "walk": "fox_walk", "run": "fox_run", "attack": "fox_bite"}
@@ -153,12 +155,12 @@ end)
 <a id="faq"></a>
 ## 常见问题
 
-**一进战斗游戏就退出，提示 `Incorrect skeleton type for anim`。** creatures 插件没有运行。按 F10 看它是不是红色的，点开看原因。
+**一进战斗游戏就退出，提示 `Incorrect skeleton type for anim`。** 多半是 creatures 插件没有运行，按 F10 看它是不是红色的，点开看原因。在战场上改了某个兵种的种族也会这样，见 [creatures](creatures.md)。
 
 **狐狸躺着、背对着，或者太大。** 用同一个名称重新导入，改「转动角度」和「高度」。
 
 **模型是全白或发光的。** 贴图没有找到。GLB 自带贴图；FBX 要把贴图放在同一个文件夹里。
 
-**脚在地上滑。** 走路动作的速度和移动速度对不上。在「编辑动作」里改时长。
+**脚在地上滑。** 走或跑的动作写了固定时长才会这样。重新导入时去掉这两个动作的 `seconds`，步子就会跟着移动速度。
 
 **动作一卡一卡的。** 循环动作的首尾姿势不同。在时间轴上把区间缩到首尾相同的一段。

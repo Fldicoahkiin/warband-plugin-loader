@@ -11,12 +11,11 @@ return function(lab)
 	for i, name in ipairs(names) do
 		lab.at(1 + i * 0.2, function()
 			local card = creatures.card(name)
-			game.troop_set_type(3, card.race)
 			local pos = game.preg[61]
 			pos.o.x, pos.o.y = lab.origin.x + (i - (#names + 1) / 2) * 2.2, lab.origin.y + 8
 			game.preg[62] = pos
 			game.set_spawn_position(62)
-			game.spawn_agent(3)
+			creatures.spawn(name, 3)
 		end)
 	end
 	lab.at(5, function() lab.look({ x = lab.origin.x, y = lab.origin.y + 8, z = lab.origin.z }, 8, 1.6, 180) end)

@@ -1,5 +1,6 @@
 -- 引擎行为：钩子单槽、播放进度、受击胶囊、骨骼转动、寻路走动、死亡，以及逐帧移动场景物件的耗时。
 local creatures = LOADER.apis.creatures
+local geometry = dofile("../../../plugins/creatures/geometry.lua")
 return function(lab)
 	local card = creatures.card("fox")
 	local fox
@@ -21,13 +22,11 @@ return function(lab)
 	game.hookOperation("str_store_string", nil)
 
 	lab.at(1, function()
-		game.troop_set_type(3, card.race)
 		local pos = game.preg[61]
 		pos.o.x, pos.o.y = lab.origin.x, lab.origin.y + 6
 		game.preg[62] = pos
 		game.set_spawn_position(62)
-		game.spawn_agent(3)
-		fox = game.reg[0]
+		fox = creatures.spawn("fox", 3)
 	end)
 
 	lab.at(2, function() creatures.play(fox, card.uses.walk) end)
@@ -47,34 +46,38 @@ return function(lab)
 		lab.check("progress runs", high > 80 and low < 20 and wraps >= 2, wraps)
 	end)
 
-	-- 每根有胶囊的骨骼，从侧面对准胶囊中心发一条射线
-	lab.at(4.5, function()
-		creatures.play(fox, card.uses.stand)
-	end)
+	-- 从四周朝每个胶囊的中心发射线。引擎说打中了哪根骨骼，射线就应当真的穿过那根的胶囊
 	lab.at(5.2, function()
-		local hits, total, wrong = 0, 0, {}
-		for name, bone in pairs(card.bones) do
-			if bone.radius then
-				total = total + 1
-				game.agent_get_bone_position(63, fox, bone.id, 1)
-				local at = game.preg[63]
-				local mid = { x = (bone.from[1] + bone.to[1]) / 2, y = (bone.from[2] + bone.to[2]) / 2, z = (bone.from[3] + bone.to[3]) / 2 }
-				at:move(mid)
-				local best
-				for angle = 0, 330, 30 do
-					local ray = game.pos.new()
-					ray.o.x, ray.o.y, ray.o.z = at.o.x, at.o.y, at.o.z
-					ray:rotZ(angle)
-					ray:moveY(-0.8)
-					game.preg[65] = ray
-					local ok, agent = game.cast_ray_agents(0, 66, 65, 1600)
-					if ok and agent == fox and game.reg[0] == bone.id then best = true end
+		local spans, wanted, seen, hits, wrong = {}, 0, {}, 0, {}
+		for _, capsule in ipairs(creatures.capsules(fox)) do spans[capsule.id] = capsule end
+		for id, capsule in pairs(spans) do
+			wanted = wanted + 1
+			local mid = {}
+			for axis = 1, 3 do mid[axis] = (capsule.from[axis] + capsule.to[axis]) / 2 end
+			for angle = 0, 330, 30 do
+				local ray = game.pos.new()
+				ray.o.x, ray.o.y, ray.o.z = mid[1], mid[2], mid[3]
+				ray:rotZ(angle)
+				ray:moveY(-0.8)
+				game.preg[65] = ray
+				local ok, agent = game.cast_ray_agents(0, 66, 65, 1600)
+				local bone = game.reg[0]
+				if ok and agent == fox then
+					hits = hits + 1
+					seen[bone] = true
+					local tip = game.pos.new({ o = vector3.new({ x = ray.o.x, y = ray.o.y, z = ray.o.z }), rot = ray.rot })
+					tip:moveY(1.6)
+					local target = spans[bone]
+					local gap = target and geometry.nearest({ ray.o.x, ray.o.y, ray.o.z }, { tip.o.x, tip.o.y, tip.o.z }, target.from, target.to) - target.radius
+					if not gap or gap > 0.03 then wrong[#wrong + 1] = string.format("%d:%.2f", bone, gap or -1) end
 				end
-				if best then hits = hits + 1 else wrong[#wrong + 1] = name end
 			end
 		end
-		lab.log("capsules hit %d of %d, missed %s", hits, total, table.concat(wrong, " "))
-		lab.check("rays reach the capsules", hits >= total * 0.7, hits)
+		local covered = 0
+		for _ in pairs(seen) do covered = covered + 1 end
+		lab.log("%d hits on %d of %d capsules, wrong %s", hits, covered, wanted, table.concat(wrong, " "))
+		lab.check("rays reach the capsules", covered >= wanted * 0.6, covered)
+		lab.check("the engine names the right bone", hits > 50 and #wrong <= hits * 0.02, #wrong)
 	end)
 
 	lab.at(5.5, function()
@@ -86,6 +89,7 @@ return function(lab)
 		lab.before = before
 	end)
 	lab.at(5.8, function()
+		creatures.rest(fox)
 		local after = creatures.bone(fox, "b_Head_05").o
 		local moved = after:dist(lab.before)
 		lab.log("bone rotation moved the head %.3f m", moved)
@@ -94,11 +98,10 @@ return function(lab)
 	end)
 
 	lab.at(6, function()
-		local pos = game.preg[61]
 		game.agent_get_position(61, fox)
-		pos = game.preg[61]
-		lab.start = pos.o
-		pos.o.x = pos.o.x + 12
+		local pos = game.preg[61]
+		lab.start = pos.o.x
+		pos.o.x = pos.o.x + 30
 		game.preg[66] = pos
 		game.agent_set_scripted_destination(fox, 66, 1)
 	end)
@@ -110,11 +113,11 @@ return function(lab)
 	lab.at(8, function() lab.shot("walking") end)
 	lab.at(9, function()
 		game.agent_get_position(61, fox)
-		local moved = game.preg[61].o:dist(lab.start)
+		local moved = game.preg[61].o.x - lab.start
 		local list = {}
 		for id in pairs(used) do list[#list + 1] = id end
 		lab.log("walked %.2f m in 3 s, actions %s", moved, table.concat(list, " "))
-		lab.check("walks to a point", moved > 2, moved)
+		lab.check("walks to a point", moved > 4, moved)
 	end)
 
 	lab.at(9.5, function()

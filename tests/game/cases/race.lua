@@ -7,13 +7,11 @@ return function(lab)
 	for i, name in ipairs(names) do
 		lab.at(1 + i * 0.3, function()
 			local card = creatures.card(name)
-			game.troop_set_type(3, card.race)
 			local pos = game.preg[61]
 			pos.o.x, pos.o.y = spot(i).x, spot(i).y
 			game.preg[62] = pos
 			game.set_spawn_position(62)
-			game.spawn_agent(3)
-			agents[name] = game.reg[0]
+			agents[name] = creatures.spawn(name, 3)
 			lab.log("%s: race %d, agent %d", name, card.race, agents[name])
 		end)
 		local start = 3 + i * 2

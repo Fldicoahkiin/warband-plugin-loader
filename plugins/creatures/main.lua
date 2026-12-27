@@ -45,6 +45,7 @@ local function read_actions()
 end
 local actions, names = read_actions()
 local items = numbered("../item_kinds1.txt", "itm_")
+local troops = numbered("../troops.txt", "trp_")
 
 function M.action(name) return actions[name] or error(say("动作表里没有 %s", "no action %s in actions.txt", tostring(name)), 2) end
 
@@ -59,6 +60,7 @@ local USES = {
 	{ "walk", "^walk_" }, { "walk", "^turn_" }, { "walk", "^crouch_walk" }, { "walk", "^horse_pace" }, { "walk", "^horse_turn" },
 	{ "jump", "^jump" }, { "jump", "^horse_jump" },
 }
+local IDLE = { stand = true, walk = true, run = true }
 -- 生物没有某种动作时用哪一种代替
 local INSTEAD = { run = "walk", walk = "run", jump = "stand", hit = "stand", attack = "stand", death = "hit" }
 -- 说明文件没有写用途时，按动作名猜
@@ -110,10 +112,20 @@ local function prepare(card)
 		card.ids[action] = M.action(action)
 		card.at[card.ids[action]] = action
 	end
-	card.map = {}
+	card.map, card.idle, card.waits = {}, {}, {}
 	for id, action in pairs(names) do
-		if not card.actions[action] then card.map[id] = replacement(card, use_of(action)) end
+		if not card.actions[action] then
+			local use = use_of(action)
+			card.map[id] = replacement(card, use)
+			if IDLE[use] then
+				card.idle[#card.idle + 1] = id
+				card.waits[id] = true
+			end
+		end
 	end
+	-- 引擎用来站和走跑的动作优先级是 0，随时会被它换掉
+	card.low = {}
+	for use in pairs(IDLE) do if card.uses[use] then card.low[card.uses[use]] = true end end
 	card.names = {}
 	for name, bone in pairs(card.bones) do
 		card.names[bone.id] = name
@@ -158,6 +170,39 @@ function M.dress(agent, name)
 	return card
 end
 
+-- 骑着马生成时，引擎抢在插件之前播放骑乘动作，骨架不符就报错退出，所以生物的兵种不能带马。
+-- 行囊里的也要拿掉，引擎会给英雄自动换上。玩家自己不会，只拿正骑着的。返回拿掉的马
+local PLAYER, HORSE, SADDLE = 0, 1, 8
+local function unhorse(troop)
+	local taken = {}
+	for slot = 0, (game.troop_get_inventory_capacity(0, troop)) - 1 do
+		local item = game.troop_get_inventory_slot(0, troop, slot)
+		if item >= 0 and (slot == SADDLE or troop ~= PLAYER) and (game.item_get_type(0, item)) == HORSE then
+			taken[#taken + 1] = { slot = slot, item = item, modifier = (game.troop_get_inventory_slot_modifier(0, troop, slot)) }
+			game.troop_set_inventory_slot(troop, slot, -1)
+		end
+	end
+	return taken
+end
+
+-- 在 set_spawn_position 设好的位置生成一只，借用 troop 的属性和装备，返回 agent。
+-- 引擎随时按兵种现在的种族处理场上所有这个兵种的人，所以生成后立刻改回去
+function M.spawn(name, troop)
+	local card = M.card(name)
+	if not card.race then error(say("%s 没有登记成种族", "%s is not registered as a race", name), 2) end
+	local race, taken = game.troop_get_type(0, troop), unhorse(troop)
+	game.troop_set_type(troop, card.race)
+	game.spawn_agent(troop)
+	local agent = game.reg[0]
+	game.troop_set_type(troop, race)
+	for _, horse in ipairs(taken) do
+		game.troop_set_inventory_slot(troop, horse.slot, horse.item)
+		game.troop_set_inventory_slot_modifier(troop, horse.slot, horse.modifier)
+	end
+	if not dressed[agent] then M.dress(agent, name) end
+	return agent
+end
+
 -- 骑上高矮不同的坐骑时换一套骑乘动作，下来时换回去
 local function seat(rider, horse)
 	local card = M.kind(horse)
@@ -168,11 +213,22 @@ local function unseat(rider, horse)
 	for from in pairs(card and card.ride or {}) do game.agent_set_personal_animation(rider, from, from) end
 end
 
+-- 盔甲、靴子和手套按人的骨架蒙皮，套在别的骨架上会扭成一团
+local function strip(agent)
+	for slot = 5, 7 do
+		local item = game.agent_get_item_slot(0, agent, slot)
+		if item >= 0 then game.agent_unequip_item(agent, item, slot + 1) end
+	end
+end
+
 local function recognise(agent)
 	if (game.agent_is_human(agent)) then
 		local troop = game.agent_get_troop_id(0, agent)
 		local card = troop >= 0 and races[(game.troop_get_type(0, troop))]
-		if card then M.dress(agent, card.name) end
+		if card then
+			M.dress(agent, card.name)
+			if plugin.settings.strip then strip(agent) end
+		end
 	else
 		local card = mounts[(game.agent_get_item_id(0, agent))]
 		if card then
@@ -188,12 +244,32 @@ function M.playing(agent, channel)
 	local who = dressed[agent]
 	if not who then return nil end
 	local id = game.agent_get_animation(0, agent, channel or 0)
-	return who.card.at[id] or who.card.at[who.card.map[id]], game.agent_get_animation_progress(0, agent, channel or 0) / 100
+	-- 引擎报的是原版动作的编号，换成实际播放的
+	return who.card.at[id] or who.card.at[who.held and who.card.waits[id] and who.held or who.card.map[id]], game.agent_get_animation_progress(0, agent, channel or 0) / 100
 end
 
+-- 让引擎的站、走、跑都播放同一个动作，id 为 nil 时恢复
+local function hold(agent, id)
+	local who = dressed[agent]
+	if not id and not who.held then return end
+	who.held = id
+	for _, own in ipairs(who.card.idle) do game.agent_set_personal_animation(agent, own, id or who.card.map[own]) end
+end
+
+-- 播放一个动作。站、走、跑和循环动作一直播放，直到换动作或调用 rest；其他动作播完自己回到站或走
 function M.play(agent, action, channel)
 	local card = M.kind(agent) or error(say("agent %s 不是外来生物", "agent %s is not an imported creature", tostring(agent)), 2)
-	game.agent_set_animation(agent, card.ids[action] or error(say("%s 没有动作 %s", "%s has no action %s", card.name, tostring(action)), 2), channel or 0)
+	local id = card.ids[action] or error(say("%s 没有动作 %s", "%s has no action %s", card.name, tostring(action)), 2)
+	if (channel or 0) == 0 then hold(agent, card.low[action] and id) end
+	game.agent_set_animation(agent, id, channel or 0)
+end
+
+-- 不再播放指定的动作，由引擎按它在站还是在走选动作
+function M.rest(agent)
+	local card = M.kind(agent)
+	if not card then return end
+	hold(agent)
+	game.agent_set_animation(agent, card.ids[card.uses.stand], 0)
 end
 
 -- 骨骼在场景里的位置和朝向，返回 game.pos
@@ -348,7 +424,10 @@ function M.touch(agent, bones, options)
 	options = options or {}
 	local card = M.kind(agent)
 	local spans = {}
-	for i, name in ipairs(bones) do spans[i] = M.ends(agent, card.bones[name] or error(say("%s 没有骨骼 %s", "%s has no bone %s", card.name, name), 2)) end
+	for i, bone in ipairs(bones) do
+		if type(bone) == "string" then bone = card.bones[bone] or error(say("%s 没有骨骼 %s", "%s has no bone %s", card.name, bone), 2) end
+		spans[i] = M.ends(agent, bone)
+	end
 	local rider = game.agent_get_rider(0, agent)
 	local horse = (game.agent_is_human(agent)) and game.agent_get_horse(0, agent) or -1
 	local team = game.agent_get_team(0, agent)
@@ -361,42 +440,96 @@ function M.touch(agent, bones, options)
 	})
 end
 
+-- 右手拿的近战武器，当作装在手上的一根骨骼，没有时返回 nil。刀身沿物品骨骼的 Y 轴
+local MELEE = { [2] = true, [3] = true, [4] = true }
+local function blade(agent, card)
+	local item, hand = game.agent_get_wielded_item(0, agent, 0), card.bones.point_right
+	if item < 0 or not hand or not MELEE[(game.item_get_type(0, item))] then return end
+	local length = game.item_get_weapon_length(0, item) / 100
+	return { id = hand.id, from = { 0, 0, 0 }, to = { 0, length, 0 }, radius = 0.03, length = length, item = item }
+end
+
 local strikes = {}
--- 播放一个动作，在进度 from～to 之间用指定骨骼打人，每人只挨一次。
+-- 播放一个动作，在进度 from～to 之间用指定骨骼打人，每人只挨一次。weapon 为真时手里的武器也算，伤害取武器的。
 -- options: action, bones, damage, from, to, radius, item, any, hit(victim, bone, at) 返回数字可以改伤害
 -- channel 是放在哪个通道。人形生物默认用 1，只动上半身，可以边走边打；其他生物用 0，全身一起动。
 function M.strike(agent, options)
 	local card = M.kind(agent)
 	local channel = options.channel or card and card.split and 1 or 0
 	M.play(agent, options.action, channel)
-	strikes[agent] = { options = options, skip = {}, started = false, channel = channel }
+	local bones = { unpack(options.bones or {}) }
+	local weapon = options.weapon and blade(agent, card)
+	bones[#bones + 1] = weapon
+	strikes[agent] = { options = options, bones = bones, weapon = weapon, skip = {}, started = false, channel = channel }
+end
+-- 用站、走、跑的动作打人时，打完要交还给引擎
+local function finish(agent)
+	strikes[agent] = nil
+	if dressed[agent].held then M.rest(agent) end
 end
 
 local function swing(agent, strike)
 	local options = strike.options
 	local action, progress = M.playing(agent, strike.channel)
 	if action ~= options.action then
-		if strike.started or strike.waited then strikes[agent] = nil end
+		if strike.started or strike.waited then finish(agent) end
 		strike.waited = true
 		return
 	end
 	strike.started = true
 	if progress < (options.from or 0) then return end
-	if progress > (options.to or 1) then
-		strikes[agent] = nil
-		return
-	end
-	local victim, bone, at = M.touch(agent, options.bones, { radius = options.radius, any = options.any, skip = strike.skip })
+	if progress > (options.to or 1) then return finish(agent) end
+	local victim, bone, at = M.touch(agent, strike.bones, { radius = options.radius, any = options.any, skip = strike.skip })
 	if not victim then return end
 	strike.skip[victim] = true
-	local damage = options.damage or 10
+	local item = options.item or strike.weapon and strike.weapon.item
+	local damage = options.damage or item and math.max((game.item_get_swing_damage(0, item)), (game.item_get_thrust_damage(0, item))) or 10
 	if options.hit then damage = options.hit(victim, bone, at) or damage end
 	if damage > 0 then
-		if options.item then
-			game.agent_deliver_damage_to_agent(agent, victim, damage, options.item)
+		if item then
+			game.agent_deliver_damage_to_agent(agent, victim, damage, item)
 		else
 			game.agent_deliver_damage_to_agent(agent, victim, damage)
 		end
+	end
+end
+
+---------------------------------------------------------------- 自己攻击
+
+local fights = {}
+-- 这种生物走到敌人跟前就自己攻击，options 和 strike 相同，也可以是几种攻击的列表，每次随便挑一种。
+-- 另有 reach 多近才出手，单位米，默认 2，用武器时至少是武器够得到的距离；every 两次攻击隔几秒，默认 1.5。options 为 nil 时取消
+function M.fight(name, options)
+	M.card(name)
+	fights[name] = options and (options.action and { options } or options)
+end
+
+-- 引擎替 AI 记着最近的几个敌人，只在它们里面找站在面前的
+local function foe(agent, reach)
+	game.agent_get_position(61, agent)
+	local own = game.preg[61]
+	for i = 0, (game.agent_ai_get_num_cached_enemies(0, agent)) - 1 do
+		local enemy = game.agent_ai_get_cached_enemy(0, agent, i)
+		if enemy >= 0 and (game.agent_is_active(enemy)) and (game.agent_is_alive(enemy)) then
+			game.agent_get_position(62, enemy)
+			local x, y = game.preg[62].o.x - own.o.x, game.preg[62].o.y - own.o.y
+			local away = math.sqrt(x * x + y * y)
+			if away < reach and x * own.rot.f.x + y * own.rot.f.y > 0.5 * away then return enemy end
+		end
+	end
+end
+
+local function brawl(agent, who, now)
+	local list = fights[who.card.name]
+	if not list or strikes[agent] or now < (who.ready or 0) then return end
+	who.ready = now + 0.2
+	if not (game.agent_is_non_player(agent)) or not (game.agent_is_alive(agent)) then return end
+	local options = list[math.random(#list)]
+	local reach, weapon = options.reach or 2, options.weapon and blade(agent, who.card)
+	if weapon then reach = math.max(reach, weapon.length + 0.8) end
+	if foe(agent, reach) then
+		M.strike(agent, options)
+		who.ready = now + (options.every or 1.5)
 	end
 end
 
@@ -420,13 +553,13 @@ function M.pair(a, b, options)
 		game.agent_set_position(agent, 61)
 		local action = options.actions[i]
 		local card = M.kind(agent)
-		game.agent_set_animation(agent, card and card.ids[action] or M.action(action), 0)
+		if card and card.ids[action] then M.play(agent, action) else game.agent_set_animation(agent, M.action(action), 0) end
 	end
 	pairs_playing[#pairs_playing + 1] = entry
 	return entry
 end
 
-local function hold(entry)
+local function keep(entry)
 	local over = getTime() / 1000 >= entry.ends
 	for i, agent in ipairs({ entry.a, entry.b }) do
 		over = over or not (game.agent_is_active(agent)) or not (game.agent_is_alive(agent))
@@ -435,6 +568,7 @@ local function hold(entry)
 		if (game.agent_is_active(agent)) then
 			if over then
 				game.agent_set_no_dynamics(agent, 0)
+				M.rest(agent)
 			else
 				game.preg[61] = entry.at[i]
 				game.agent_set_position(agent, 61)
@@ -452,6 +586,13 @@ for template = 0, game.getNumTemplates() - 1 do
 	game.addTrigger(template, BEFORE, 0, 0, function()
 		dressed, strikes, pairs_playing, muted = {}, {}, {}, {}
 		for item, card in pairs(mounts) do game.item_set_horse_skeleton_model(item, card.skeleton) end
+		for id, troop in pairs(troops) do
+			if races[(game.troop_get_type(0, troop))] then
+				local taken = unhorse(troop)
+				if troop == PLAYER and taken[1] then game.troop_add_item(troop, taken[1].item, taken[1].modifier) end
+				if #taken > 0 then plugin.log(say("%s 是外来生物，不能骑着马上场，已经拿掉它的马", "%s is an imported creature and cannot spawn on a horse, its horse was removed", id)) end
+			end
+		end
 		return false
 	end)
 	game.addTrigger(template, SPAWN, 0, 0, function()
@@ -468,8 +609,10 @@ for template = 0, game.getNumTemplates() - 1 do
 	end)
 end
 plugin.on_mission_frame(function()
+	local now = getTime() / 1000
 	for agent, who in pairs(dressed) do
 		if (game.agent_is_active(agent)) then
+			brawl(agent, who, now)
 			if next(listeners) then
 				follow(agent, who, 0)
 				follow(agent, who, 1)
@@ -480,7 +623,7 @@ plugin.on_mission_frame(function()
 	end
 	for agent, strike in pairs(strikes) do swing(agent, strike) end
 	for i = #pairs_playing, 1, -1 do
-		if hold(pairs_playing[i]) then table.remove(pairs_playing, i) end
+		if keep(pairs_playing[i]) then table.remove(pairs_playing, i) end
 	end
 end)
 

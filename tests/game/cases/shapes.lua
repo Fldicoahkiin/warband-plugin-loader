@@ -4,13 +4,11 @@ return function(lab)
 	local card = creatures.card("robot")
 	local agent
 	lab.at(1, function()
-		game.troop_set_type(3, card.race)
 		local pos = game.preg[61]
 		pos.o.x, pos.o.y = lab.origin.x, lab.origin.y + 6
 		game.preg[62] = pos
 		game.set_spawn_position(62)
-		game.spawn_agent(3)
-		agent = game.reg[0]
+		agent = creatures.spawn(card.name, 3)
 		lab.look(pos.o, 3, 1.6, 0)
 	end)
 	lab.at(3, function() lab.shot("0rest") end)

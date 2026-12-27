@@ -38,8 +38,8 @@ return function(lab)
 	lab.at(4, function()
 		game.agent_get_position(61, horse)
 		local pos = game.preg[61]
-		lab.start = pos.o
-		pos.o.x = pos.o.x + 25
+		lab.start = pos.o.x
+		pos.o.x = pos.o.x + 60
 		game.preg[66] = pos
 		game.agent_set_scripted_destination(rider, 66, 1)
 	end)
@@ -47,9 +47,9 @@ return function(lab)
 	lab.at(5.8, function() lab.shot("ride") end)
 	lab.at(8, function()
 		game.agent_get_position(61, horse)
-		local moved = game.preg[61].o:dist(lab.start)
+		local moved = game.preg[61].o.x - lab.start
 		lab.log("rode %.2f m in 4 s", moved)
-		lab.check("rides", moved > 3, moved)
+		lab.check("rides", moved > 10, moved)
 		lab.done()
 	end)
 end

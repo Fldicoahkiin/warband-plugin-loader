@@ -2,7 +2,7 @@
 
 [Write a plugin](writing-plugins.md) · **creatures** · [machines](machines.md) · [prop_rigs](prop-rigs.md) · [中文](../creatures.md)
 
-Makes creatures imported with oh-my-openbrf work in the game. Once it is installed you need no code: as soon as a troop of that race, or that mount, appears in a scene, it stands, walks, runs, takes hits and dies with its own actions. To make it attack, talk or play a paired animation with a person, call the functions below from your own plugin.
+Makes creatures imported with oh-my-openbrf work in the game. Once it is installed you need no code: as soon as a troop of that race, or that mount, appears in a scene, it stands, walks, runs, takes hits and dies with its own actions, directed by the AI of the engine. To make it attack, talk or play a paired animation with a person, call the functions below from your own plugin.
 
 ```lua
 -- with requires = { creatures = ">=1.0" } in plugin.lua
@@ -10,6 +10,26 @@ local creatures = plugin.use("creatures")
 ```
 
 `agent` is the engine's agent number. All names are the ones given at import, listed in `lua/creatures/<name>.lua` in the module.
+
+## Put one on the battlefield
+
+To call a single one:
+
+```lua
+game.set_spawn_position(61)
+local fox = creatures.spawn("fox", troop)   -- borrows the hit points, stats and equipment of this troop
+```
+
+To make a troop this creature for good, change its race once before the battle. It then appears with its party:
+
+```lua
+game.troop_set_type(troop, creatures.card("ogre").race)
+```
+
+Do not change the race during a battle and forget to change it back. The engine always treats everyone of that troop on the field by the current race of the troop, and quits when the skeletons do not match. `spawn` takes care of this. Give creatures that change equipment a troop of their own, because the engine rebuilds the body from the race of the troop when equipment changes.
+
+- A troop of creatures cannot spawn on a horse, the engine would quit with an error. The plugin takes the horse away. They can mount one later.
+- Body armour, boots and gloves are made for the human skeleton and get twisted on any other, so the plugin takes them off at spawn. Weapons, shields and helmets work as usual. To keep the armour on, turn off "Take off human armour, boots and gloves" in the menu.
 
 ## Queries
 
@@ -25,6 +45,11 @@ local creatures = plugin.use("creatures")
 ## Actions
 
 `play(agent, action, channel)` plays an action. `channel` defaults to 0, which moves the whole body. On humanoid creatures, channel 1 moves only the upper body.
+
+- Actions that play once, such as attacks, return to standing or walking by themselves.
+- Stand, walk, run and other looping actions go on until you play something else or call `rest`. During looping actions other than stand, walk and run, the creature stays where it is.
+
+`rest(agent)` stops the action you asked for. The engine chooses again, depending on whether the creature stands or moves.
 
 `face(agent, shape)` switches to one of the facial shapes in the model file. Leave out `shape` to restore the original face. A facial shape and an action can play at the same time.
 
@@ -42,12 +67,28 @@ The second argument is an event name written in the import settings, or one of t
 
 ## Attacks
 
+The easiest way is to describe the attack once. From then on, every creature of this kind strikes by itself when it reaches an enemy:
+
+```lua
+creatures.fight("wolf", {
+	action = "wolf_bite", bones = { "Head", "Jaw" },
+	from = 0.2, to = 0.6, damage = 35,
+	reach = 2,       -- how close an enemy has to be, in metres
+	every = 1.5,     -- seconds between two attacks
+})
+```
+
+You can pass a list, and one is picked at random each time. For humanoids that carry weapons, write `weapon = true`: the weapon in the hand counts over its full length, the damage comes from the weapon, and the distance follows its length. A creature controlled by the player does not strike by itself.
+
+To decide yourself when to attack, use `strike`:
+
 ```lua
 creatures.strike(wolf, {
 	action = "wolf_bite",
 	bones = { "Head", "Jaw" },   -- the bones that do the hitting
 	from = 0.2, to = 0.6,        -- the part of the action during which hits count
 	damage = 35,
+	weapon = false,              -- true: the weapon in the hand counts too
 	radius = 0.1,                -- extra thickness in metres, 0 if left out
 	hit = function(victim, bone, at) return 50 end,   -- optional. Return a number to change the damage, 0 for a touch only
 })

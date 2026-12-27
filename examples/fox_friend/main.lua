@@ -19,15 +19,10 @@ end
 local function call_fox()
 	local player = game.get_player_agent_no(0)
 	if player < 0 or there() then return end
-	-- 借一个兵种的位置，把它的种族换成狐狸，生成后再换回来
-	local troop = 3
-	local race = game.troop_get_type(0, troop)
-	game.troop_set_type(troop, creatures.card("fox").race)
 	beside(player, 1.5, 1)
 	game.set_spawn_position(61)
-	game.spawn_agent(troop)
-	fox = game.reg[0]
-	game.troop_set_type(troop, race)
+	-- 借用 3 号兵种的生命和属性
+	fox = creatures.spawn("fox", 3)
 	game.agent_set_team(fox, (game.agent_get_team(0, player)))
 	resting = 0
 end
@@ -68,9 +63,10 @@ plugin.on_mission_frame(function()
 	-- 有敌人就追敌人，没有就跟着玩家
 	local goal = enemy and enemy.agent or game.get_player_agent_no(0)
 	game.agent_get_position(61, goal)
-	game.agent_set_scripted_destination(fox, 61, 1)
+	-- no_attack 让它只管走过去。普通的目的地命令会按引擎的空手格斗保持距离，嘴够不着
+	game.agent_set_scripted_destination_no_attack(fox, 61, 1)
 	game.agent_set_look_target_agent(fox, goal)
-	if enemy and enemy.away < 2 and last > resting then
+	if enemy and enemy.away < 1.6 and last > resting then
 		resting = last + 1500
 		-- 播放扑咬的动作，嘴碰到谁谁受伤，同一次只伤一次
 		creatures.strike(fox, { action = "fox_survey", bones = { "b_Head_05" }, radius = 0.5, damage = plugin.settings.damage, from = 0.05, to = 0.6 })

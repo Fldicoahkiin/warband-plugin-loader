@@ -14,7 +14,7 @@ return function(lab)
 	lab.at(1.8, function() lab.click(0.13, y) end)
 	lab.at(2.4, function() lab.shot("1picked") end)
 	-- “提示音”前面的复选框
-	lab.at(2.6, function() lab.click(0.513, 0.475) end)
+	lab.at(2.6, function() lab.click(0.513, 0.5425) end)
 	lab.at(3.2, function()
 		lab.check("setting reaches the plugin", changed.loud == true, tostring(changed.loud))
 		lab.shot("2changed")
