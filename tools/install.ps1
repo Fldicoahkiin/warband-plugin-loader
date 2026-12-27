@@ -34,7 +34,10 @@ foreach ($name in $Module) {
         throw (Pick "没有模组 $name。" "No module $name.")
     }
 }
-if (Get-Process mb_warband* -ErrorAction SilentlyContinue) { throw (Pick '战团正在运行，先退出。' 'Warband is running. Quit it first.') }
+$folder = (Resolve-Path -LiteralPath $GameDir).ProviderPath.TrimEnd('\') + '\'
+if (Get-Process mb_warband* -ErrorAction SilentlyContinue | Where-Object { "$($_.Path)".StartsWith($folder, 'OrdinalIgnoreCase') }) {
+    throw (Pick '战团正在运行，先退出。' 'Warband is running. Quit it first.')
+}
 
 # 加载器的 DLL 里有这个名称，以此和其他工具的 winhttp.dll 区分
 function Test-Own([string] $Path) { $latin.GetString([IO.File]::ReadAllBytes($Path)).Contains('PLUGIN_NATIVE') }

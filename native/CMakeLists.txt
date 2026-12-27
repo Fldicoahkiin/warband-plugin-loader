@@ -32,7 +32,7 @@ endforeach()
 
 install(TARGETS loader RUNTIME DESTINATION ${arch})
 # 和 plugin.lua 放在一起，plugins 文件夹可以直接复制进游戏
-install(TARGETS prop_rigs RUNTIME DESTINATION ${PROJECT_SOURCE_DIR}/../plugins/prop_rigs)
+install(TARGETS prop_rigs RUNTIME DESTINATION ${CMAKE_SOURCE_DIR}/plugins/prop_rigs)
 
 if(BUILD_TESTING)
     add_executable(native_test tests/native_test.cpp loader/imports.cpp loader/symbols.cpp)
