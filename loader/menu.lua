@@ -41,6 +41,12 @@ return function(loader)
 		game.overlay_set_color(overlay, color or INK)
 		return overlay
 	end
+	-- 会自动换行的一段文字，y 是下边
+	local function paragraph(words, x, y, width, height, color)
+		local overlay = put(game.create_text_overlay(0, spaced(words), SCROLL), x, y, 800)
+		game.overlay_set_area_size(overlay, size(width, height))
+		game.overlay_set_color(overlay, color)
+	end
 	local function check(on, x, y, act)
 		local overlay = put(game.create_check_box_overlay(0, mesh.checkbox_off, mesh.checkbox_on), x, y)
 		game.overlay_set_val(overlay, on and 1 or 0)
@@ -119,7 +125,8 @@ return function(loader)
 	local function draw_plugin(id)
 		local plugin = loader.plugins[id]
 		local options = {}
-		for key in pairs(plugin.settings or {}) do options[#options + 1] = key end
+		-- 没有加载的插件不能改设置
+		for key in pairs(plugin.object and plugin.settings or {}) do options[#options + 1] = key end
 		table.sort(options, function(a, b)
 			local x, y = plugin.settings[a].order or 99, plugin.settings[b].order or 99
 			if x ~= y then return x < y end
@@ -128,9 +135,9 @@ return function(loader)
 		text(plugin.title .. " " .. plugin.version, 500, 600, 1200)
 		local state, color = say("正在运行", "Running"), GOOD
 		if loader.why[id] then state, color = loader.why[id], BAD end
-		text(state, 500, 570, 800, color)
-		if plugin.description then text(pick(plugin.description), 500, 540, 800, FAINT) end
-		scroll(500, 170, 430, 350, #options * 62, function(top)
+		paragraph(state, 500, 548, 430, 45, color)
+		if plugin.description then paragraph(pick(plugin.description), 500, 480, 430, 65, FAINT) end
+		scroll(500, 170, 430, 300, #options * 62, function(top)
 			for i, key in ipairs(options) do
 				local option = plugin.settings[key]
 				local y = top - i * 62

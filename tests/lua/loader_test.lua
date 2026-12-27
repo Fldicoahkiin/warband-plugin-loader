@@ -303,13 +303,14 @@ local F9, F10, ESCAPE = 0x43, 0x44, 0x01
 
 test("菜单列出插件和没有加载的原因，再按一次或按 Esc 关闭", function()
 	local _, fake = boot({ [P .. "a/plugin.lua"] = "return { name = { zh = '甲', en = 'First' }, version = '2.1' }", [P .. "a/main.lua"] = "",
-		[P .. "b/plugin.lua"] = "return { name = '乙', requires = { 'none' } }", [P .. "b/main.lua"] = "" })
+		[P .. "b/plugin.lua"] = "return { name = '乙', requires = { 'none' }, settings = { x = { name = '设置项', default = 1 } } }", [P .. "b/main.lua"] = "" })
 	equal(fake.overlays(), nil, "按键前没有打开")
 	fake.press(F10)
 	has(fake, "甲 2.1")
 	has(fake, "正在运行")
 	fake.click("button", "乙")
 	has(fake, "缺少依赖 none")
+	equal(shown(fake):find("设置项", 1, true), nil, "没有加载的插件不显示设置")
 	fake.press(F10)
 	equal(fake.overlays(), nil, "再按一次关闭")
 	fake.press(F10)
