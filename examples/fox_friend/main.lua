@@ -22,7 +22,7 @@ end
 local function call_fox()
 	local player = game.get_player_agent_no(0)
 	if player < 0 or there() then return end
-	beside(player, 1.5, 1)
+	beside(player, 1.5, -1)
 	game.set_spawn_position(61)
 	-- 借用 3 号兵种的生命和属性
 	fox = creatures.spawn("fox", 3)
@@ -34,7 +34,7 @@ end
 local function call_mount()
 	local player, item = game.get_player_agent_no(0), creatures.card("fox").item
 	if player < 0 or not item then return end
-	beside(player, -1.5, 1)
+	beside(player, -1.5, -1)
 	game.set_spawn_position(61)
 	game.spawn_horse(item, 0)
 	return game.reg[0]

@@ -59,6 +59,13 @@ return function(lab)
 	-- 示例：狐狸跟随玩家、扑咬靠近的敌人
 	local friend = LOADER.apis.fox_friend
 	local enemy, hp
+	-- 出生点旁边有行李箱，会挡住狐狸
+	lab.at(4.9, function()
+		local pos = game.pos.new()
+		pos.o.x, pos.o.y, pos.o.z = lab.origin.x - 14, lab.origin.y - 6, lab.origin.z
+		game.preg[62] = pos
+		game.agent_set_position(lab.player, 62)
+	end)
 	lab.at(5, function()
 		lab.check("examples loaded", friend ~= nil and LOADER.apis.kill_counter ~= nil, (LOADER.why.fox_friend or "") .. (LOADER.why.kill_counter or ""))
 		lab.key(0x25)
