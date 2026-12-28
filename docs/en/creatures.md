@@ -26,7 +26,7 @@ To make a troop this creature for good, change its race once before the battle. 
 game.troop_set_type(troop, creatures.card("ogre").race)
 ```
 
-Do not change the race during a battle and forget to change it back. The engine always treats everyone of that troop on the field by the current race of the troop, and quits when the skeletons do not match. `spawn` takes care of this. Give creatures that change equipment a troop of their own, because the engine rebuilds the body from the race of the troop when equipment changes.
+When equipment changes, the engine rebuilds the body from the current race of the troop. `spawn` gives the troop its old race back, so do not change the equipment of a creature it made, or the body turns into stretched faces. Give creatures that change equipment a troop of their own, as shown above.
 
 - A troop of creatures cannot spawn on a horse, the engine would quit with an error. The plugin takes the horse away. Horses of the player and of companions go to the player's inventory. They can mount one later.
 - Body armour, boots and gloves are made for the human skeleton and get twisted on any other, so the plugin takes them off at spawn. Weapons, shields and helmets work as usual. To keep the armour on, turn off "Take off human armour, boots and gloves" in the menu.
@@ -80,7 +80,7 @@ creatures.fight("wolf", {
 })
 ```
 
-From then on these bones decide who is hit, both when the engine strikes for it and when the player presses the attack button, and the damage of the engine itself no longer counts. The creature also strikes by itself when an enemy comes within `reach`, unless a player controls it. You can pass a list, and one is picked at random each time. With `weapon = true`, the weapon in the hand counts too. Its own damage is used unless you give `damage`.
+From then on these bones decide who is hit, both when the engine strikes for it and when the player presses the attack button, and the damage the engine itself deals with fists and melee weapons no longer counts. Bows, thrown weapons and charging mounts work as before. The creature also strikes by itself when an enemy comes within `reach`, unless a player controls it. You can pass a list, and one is picked at random each time. With `weapon = true`, the weapon in the hand counts too. Its own damage is used unless you give `damage`.
 
 To decide yourself when to attack, use `strike`:
 

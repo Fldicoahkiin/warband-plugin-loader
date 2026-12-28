@@ -156,7 +156,7 @@ end)
 <a id="faq"></a>
 ## 常见问题
 
-**一进战斗游戏就退出，提示 `Incorrect skeleton type for anim`。** 多半是 creatures 插件没有运行，按 F10 看它是不是红色的，点开看原因。在战场上改了某个兵种的种族也会这样，见 [creatures](creatures.md)。
+**一进战斗游戏就退出，提示 `Incorrect skeleton type for anim`。** 多半是 creatures 插件没有运行，按 F10 看它是不是红色的，点开看原因。
 
 **狐狸躺着、背对着，或者太大。** 用同一个名称重新导入，改「转动角度」和「高度」。
 

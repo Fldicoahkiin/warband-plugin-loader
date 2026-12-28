@@ -126,6 +126,26 @@ test("咬到面前的敌人一次，不咬自己人", function()
 	equal(field.game.hits[1].to, 3, "打中谁")
 	equal(field.game.hits[1].damage, 7, "伤害")
 end)
+test("说明过打法以后，只去掉引擎算的近战伤害", function()
+	local field, creatures = battlefield()
+	field.add(1, { troop = 2, team = 1, x = 0, y = 0 })
+	field.add(2, { human = false, item = 1, team = 1, x = 0, y = 0 })
+	local result
+	field.game.set_trigger_result = function(value) result = value end
+	local function hit(dealer, item, kind)
+		result, field.game.reg[0] = nil, item
+		field.game.item_get_type = function() return kind end
+		field.fire(-28, 9, dealer, 30)
+		return result
+	end
+	equal(hit(1, -1), nil, "没有说明打法时照原版")
+	creatures.fight("wolf", { action = "wolf_bite", bones = { "Head" } })
+	equal(hit(1, -1), 0, "拳头")
+	equal(hit(1, 5, 2), 0, "单手武器")
+	equal(hit(1, 5, 8), nil, "弓")
+	equal(hit(1, 5, 10), nil, "投掷")
+	equal(hit(2, -1), nil, "坐骑冲撞")
+end)
 test("死了的生物不再打人", function()
 	local field, _, wolf = biting()
 	wolf.alive, wolf.progress[0] = false, 30

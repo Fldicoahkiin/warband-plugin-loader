@@ -156,7 +156,7 @@ The engine's own swords and arrows use these capsules, and so does `creatures.st
 <a id="faq"></a>
 ## Common problems
 
-**The game quits as soon as a battle starts, with `Incorrect skeleton type for anim`.** Usually the creatures plugin is not running: press F10, see whether it is red, and click it to read why. It also happens when a plugin changes the race of a troop during a battle, see [creatures](creatures.md).
+**The game quits as soon as a battle starts, with `Incorrect skeleton type for anim`.** Usually the creatures plugin is not running: press F10, see whether it is red, and click it to read why.
 
 **The fox lies on its side, faces backwards or is too big.** Import again under the same name and change "Turn" and "Height".
 

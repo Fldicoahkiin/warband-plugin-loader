@@ -188,7 +188,7 @@ local function unhorse(troop)
 end
 
 -- 在 set_spawn_position 设好的位置生成一只，借用 troop 的属性和装备，返回 agent。
--- 引擎随时按兵种现在的种族处理场上所有这个兵种的人，所以生成后立刻改回去
+-- 生成后立刻把种族改回去，这个兵种以后生成的还是人
 function M.spawn(name, troop)
 	local card = M.card(name)
 	if not card.race then error(say("%s 没有登记成种族", "%s is not registered as a race", name), 2) end
@@ -675,10 +675,11 @@ for template = 0, game.getNumTemplates() - 1 do
 		if plugin.settings.automatic then recognise((game.store_trigger_param_1(0))) end
 		return false
 	end)
-	-- 用 fight 说明过打法的生物，引擎自己判定的近战不再算伤害
+	-- 用 fight 说明过打法的生物，引擎按拳头和近战武器判定的伤害不再算。射箭、投掷和坐骑冲撞照旧
 	game.addTrigger(template, HIT, 0, 0, function()
-		local dealer = game.store_trigger_param_2(0)
-		if not delivering and dressed[dealer] and fights[dressed[dealer].card.name] then game.set_trigger_result(0) end
+		local dealer, item = game.store_trigger_param_2(0), game.reg[0]
+		if delivering or not dressed[dealer] or not fights[dressed[dealer].card.name] then return false end
+		if (game.agent_is_human(dealer)) and (item < 0 or MELEE[(game.item_get_type(0, item))]) then game.set_trigger_result(0) end
 		return false
 	end)
 	game.addTrigger(template, MOUNT, 0, 0, function()
