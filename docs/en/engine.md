@@ -91,4 +91,13 @@ WSE2 behaviour that matters for plugins and custom skeletons. Every row with a t
 <a id="versions"></a>
 ## Tested versions
 
-VERSION_TABLE
+Measured in a copy of the game with the [test cases](../../tests/game/cases). Each cell covers the cases that were run on that version.
+
+| WSE2 | 64-bit | 32-bit |
+|---|---|---|
+| 1.1.5.9 | All passed | All passed |
+| 1.1.5.8 | All passed | `menu`, `race`, `walk`, `armed`, `mount` and `prop` passed, the others were not run |
+| 1.1.5.7 | All passed | `menu`, `race`, `walk`, `armed`, `mount` and `prop` passed, the others were not run |
+| 1.1.5.0, 1.1.4.6 | Not usable. Lua in these versions cannot run scripts outside the module folder, so the loader does not start. The game itself is not affected | Not run |
+
+"All" means `menu`, `race`, `walk`, `armed`, `troop`, `pair`, `fight`, `own_attack`, `mount`, `shapes`, `engine`, `machine` and `prop`. `merged`, `dlls`, `save`, `load`, `save_added`, `load_added` and `tutorial` were run only on 1.1.5.9, 64-bit.

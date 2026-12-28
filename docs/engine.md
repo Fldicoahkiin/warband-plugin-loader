@@ -91,4 +91,13 @@ WSE2 里和插件、外来骨架有关的行为。每一条都在真实游戏里
 <a id="版本实测表"></a>
 ## 版本实测表
 
-VERSION_TABLE
+在复制出来的游戏里用[测试用例](../tests/game/cases)实测，每一格是在那个版本里跑过的全部用例。
+
+| WSE2 | 64 位 | 32 位 |
+|---|---|---|
+| 1.1.5.9 | 全部通过 | 全部通过 |
+| 1.1.5.8 | 全部通过 | `menu`、`race`、`walk`、`armed`、`mount`、`prop` 通过，其余没有跑 |
+| 1.1.5.7 | 全部通过 | `menu`、`race`、`walk`、`armed`、`mount`、`prop` 通过，其余没有跑 |
+| 1.1.5.0、1.1.4.6 | 不能用。这两版的 Lua 不能运行模组文件夹以外的脚本，加载器不会启动，游戏本身不受影响 | 没有跑 |
+
+“全部”指 `menu`、`race`、`walk`、`armed`、`troop`、`pair`、`fight`、`own_attack`、`mount`、`shapes`、`engine`、`machine`、`prop`。`merged`、`dlls`、`save`、`load`、`save_added`、`load_added` 和 `tutorial` 只在 1.1.5.9 的 64 位上跑过。
