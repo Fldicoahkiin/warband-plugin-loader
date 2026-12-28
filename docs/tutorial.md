@@ -27,7 +27,7 @@
 不要在正在玩的模组上试。在 `Modules` 里把 `Native` 复制成 `FoxTest`，或用 oh-my-openbrf 的「复制这个 MOD…」。然后把加载器装到这个模组：
 
 ```powershell
-.\tools\install.ps1 -GameDir 'D:\Games\MountBlade Warband' -Module FoxTest
+.\install.cmd 'D:\Games\MountBlade Warband' FoxTest
 ```
 
 <a id="step-2"></a>
@@ -73,6 +73,8 @@ openbrf-studio --module "$MOD" --game "$GAME" --json import Fox.glb --name fox -
 
 <a id="step-5"></a>
 ## 5. 切出攻击动作
+
+先退出游戏，动作表只在启动时读取。
 
 `Fox.glb` 里有三段动画：Survey（张望）、Walk、Run。没有专门的攻击，从张望里截一段低头的动作来用。
 
@@ -128,7 +130,7 @@ creatures.on("fox", "bite", function(agent)
 end)
 ```
 
-不用重启游戏：按 F10，选「狐狸同伴」，点「重新加载」。
+启动游戏，进战斗按 K，走到敌人旁边看它咬。以后只改这个文件时不用重启：按 F10，选「狐狸同伴」，点「重新加载」。
 
 <a id="step-7"></a>
 ## 7. 调受击范围

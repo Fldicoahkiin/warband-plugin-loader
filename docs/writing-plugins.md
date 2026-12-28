@@ -40,6 +40,7 @@ plugins/
 | `settings` | 玩家能改的设置，见[下文](#设置) |
 | `native` | 带有 DLL 时写 `true`，见 [DLL 插件](dll-plugins.md) |
 | `main` | 入口文件，默认 `main.lua` |
+| `vital` | 写 `true` 时连续出错也不停用。只用于停下来会让游戏崩溃的插件 |
 
 加载顺序由依赖决定，其余按玩家在 `plugins/plugins.txt` 里排的顺序：
 
@@ -73,9 +74,11 @@ end
 | `plugin.settings.名称` | 设置现在的值 |
 | `plugin.data()` | 跟着存档走的一张表 |
 | `plugin.on_mission_frame(function() … end)` | 任何战斗和场景里每一帧调用 |
+| `plugin.on_mission_start(function() … end)` | 每次进战斗或场景之前调用。记下的 agent 编号在这里清掉，下一场会从头编 |
 | `plugin.on_load = function() … end` | 读档之后调用 |
 | `plugin.on_setting = function(key, value) … end` | 玩家改了设置之后调用 |
 | `plugin.provide(接口)`、`plugin.use(id)` | 给别的插件用，用别的插件的 |
+| `plugin.callback(函数)` | 接口收到别的插件交来的函数时，包一层再存下来 |
 | `plugin.log(文字, ...)` | 写进 `lua/plugins.log`，和 `string.format` 一样用 `%s` |
 | `plugin.say(中文, English, ...)` | 按游戏语言取一种 |
 | `plugin.folder` | 插件文件夹的相对路径，可以用 `io.open` 读自己带的文件 |
@@ -97,7 +100,7 @@ end)
 - 返回 `false` 会拦下脚本，后面的插件也看不到这次调用。加载器会在日志里写明是谁拦下的。能不拦就不拦。
 - `game.hookOperation` 同样共用，第一个给出结果的插件说了算。
 - `game.OnSave`、`game.OnWorldTrigger` 这类回调直接赋值，每个插件各有一份。
-- 一个插件出错不影响其他插件。连续出错五次后停用它，游戏里会提示。
+- 一个插件出错不影响其他插件。同一个函数连续出错五次后停用整个插件，游戏里会提示。
 
 <a id="跟着存档走的数据"></a>
 ## 跟着存档走的数据
@@ -149,7 +152,7 @@ game.display_message(plugin.spaced(plugin.say("还剩 %d 个敌人", "%d enemies
 <a id="改完马上看"></a>
 ## 改完马上看
 
-在 F10 菜单里选中插件，点「重新加载」，会重新运行 `plugin.lua` 和 `main.lua`，不用重启游戏。旧代码登记的钩子和触发器同时失效。`game.addPrsnt`、`game.addTrigger` 登记的东西由引擎保留到退出，反复重新加载几十次后重启一次。
+在 F10 菜单里选中插件，点「重新加载」，会重新运行 `plugin.lua` 和 `main.lua`，用到它的插件也一起重新运行，不用重启游戏。旧代码登记的钩子和触发器同时失效。`game.addPrsnt`、`game.addTrigger` 登记的东西由引擎保留到退出，反复重新加载几十次后重启一次。
 
 出错信息在模组的 `lua/plugins.log`，带文件名和行号。把 `rgl_config.ini` 里的 `bSuppressScriptErrors` 和 `bSuppressWarnings` 改成 `false`，引擎自己的报错也会显示出来。
 

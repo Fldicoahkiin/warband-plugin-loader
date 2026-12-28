@@ -9,13 +9,14 @@ local CALLBACKS = {
 	"OnWorldTrigger", "OnGameLoad", "OnSave", "OnLoadSave", "OnRglLogWrite", "OnChatMessageReceived",
 	"OnConversationStart", "OnConversationLine", "OnConversationEnd",
 }
--- 同一个插件连续出错这么多次就停用
+-- 同一个函数连续出错这么多次，就停用登记它的插件
 local LIMIT = 5
 
--- options: rank(拥有者) 返回先后，failed(拥有者, 说明) 通知停用，log(文字)，say(中文, 英文, ...) 取文字
+-- options: rank(拥有者) 返回先后，vital(拥有者) 说明它不能停用，failed(拥有者, 说明) 通知停用，
+-- log(文字)，say(中文, 英文, ...) 取文字
 function M.new(game, options)
 	local self = { owner = "module", stopped = {}, clashes = {} }
-	local errors = {}
+	local errors = setmetatable({}, { __mode = "k" })
 	local raw = {
 		script = game.hookScript, operation = game.hookOperation, trigger = game.addTrigger,
 		item = game.addItemTrigger, prop = game.addScenePropTrigger,
@@ -24,17 +25,19 @@ function M.new(game, options)
 	-- 以某个插件的身份运行。出错只影响它自己。
 	function self.run(owner, call, ...)
 		local previous = self.owner
+		-- 上一次运行以后才写的 game.OnSave = 函数，属于当时的拥有者
+		self.adopt(previous)
 		self.owner = owner
 		local result = { xpcall(call, debug.traceback, ...) }
 		self.owner = previous
 		self.adopt(owner)
 		if result[1] then
-			errors[owner] = 0
+			errors[call] = nil
 			return unpack(result, 1, table.maxn(result))
 		end
-		errors[owner] = (errors[owner] or 0) + 1
-		options.log(options.say("%s 出错：%s", "%s failed: %s", owner, tostring(result[2])))
-		if errors[owner] >= LIMIT and owner ~= "module" then
+		errors[call] = (errors[call] or 0) + 1
+		if errors[call] <= LIMIT then options.log(options.say("%s 出错：%s", "%s failed: %s", owner, tostring(result[2]))) end
+		if errors[call] == LIMIT and not (options.vital and options.vital(owner)) then
 			self.stop(owner)
 			options.failed(owner, tostring(result[2]):match("^[^\n]*"))
 		end
@@ -169,6 +172,7 @@ function M.new(game, options)
 	for _, name in ipairs(CALLBACKS) do
 		callbacks[name] = {}
 		front[name] = function(...)
+			self.adopt(self.owner)
 			local answer
 			for _, entry in ipairs(snapshot(callbacks[name])) do
 				local result = { self.run(entry.owner, entry.call, ...) }

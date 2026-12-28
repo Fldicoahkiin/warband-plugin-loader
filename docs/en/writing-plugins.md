@@ -40,6 +40,7 @@ plugins/
 | `settings` | Settings the player can change, see [below](#settings) |
 | `native` | Write `true` if the plugin has a DLL, see [DLL plugins](dll-plugins.md) |
 | `main` | Entry file, `main.lua` by default |
+| `vital` | With `true`, repeated errors do not stop the plugin. Only for plugins whose absence would crash the game |
 
 Dependencies decide the load order. The rest follows the order the player set in `plugins/plugins.txt`:
 
@@ -73,9 +74,11 @@ The loader also gives each plugin a `plugin` object:
 | `plugin.settings.name` | The current value of the setting `name` |
 | `plugin.data()` | A table that follows the save |
 | `plugin.on_mission_frame(function() … end)` | Called every frame in any battle or scene |
+| `plugin.on_mission_start(function() … end)` | Called before every battle or scene. Clear the agent numbers you kept here, because the next one starts counting again |
 | `plugin.on_load = function() … end` | Called after a save is loaded |
 | `plugin.on_setting = function(key, value) … end` | Called after the player changes a setting |
 | `plugin.provide(api)`, `plugin.use(id)` | Offer an interface to other plugins, use theirs |
+| `plugin.callback(f)` | When your interface receives a function from another plugin, wrap it with this before you store it |
 | `plugin.log(text, ...)` | Write to `lua/plugins.log`, with `%s` as in `string.format` |
 | `plugin.say(chinese, english, ...)` | Pick one according to the language of the game |
 | `plugin.folder` | Relative path of the plugin folder. Use `io.open` to read files you ship with it |
@@ -97,7 +100,7 @@ end)
 - Returning `false` stops the script, and later plugins do not see the call either. The loader writes to the log who stopped it. Avoid stopping a script if you can.
 - `game.hookOperation` is shared the same way. The first plugin that gives a result decides.
 - Callbacks such as `game.OnSave` and `game.OnWorldTrigger` are assigned directly, and each plugin has its own.
-- An error in one plugin does not affect the others. After five errors in a row the plugin is stopped and the game says so.
+- An error in one plugin does not affect the others. After five errors in a row in the same function, the plugin is stopped and the game says so.
 
 <a id="save-data"></a>
 ## Data that follows the save
@@ -149,7 +152,7 @@ game.display_message(plugin.spaced(plugin.say("还剩 %d 个敌人", "%d enemies
 <a id="reload"></a>
 ## See changes at once
 
-Select the plugin in the F10 menu and click "Reload". This runs `plugin.lua` and `main.lua` again without restarting the game. Hooks and triggers registered by the old code stop working at the same moment. The engine keeps what was registered with `game.addPrsnt` and `game.addTrigger` until you quit, so restart once after reloading a few dozen times.
+Select the plugin in the F10 menu and click "Reload". This runs `plugin.lua` and `main.lua` again, also for the plugins that use this one, without restarting the game. Hooks and triggers registered by the old code stop working at the same moment. The engine keeps what was registered with `game.addPrsnt` and `game.addTrigger` until you quit, so restart once after reloading a few dozen times.
 
 Errors are in `lua/plugins.log` in the module, with file names and line numbers. Set `bSuppressScriptErrors` and `bSuppressWarnings` to `false` in `rgl_config.ini` to see the engine's own errors too.
 
@@ -157,6 +160,7 @@ Errors are in `lua/plugins.log` in the module, with file names and line numbers.
 ## Easy mistakes
 
 - **Coordinate units.** A `game.pos` is in metres. Numeric arguments of position operations are divided by the factor set with `game.set_fixed_point_multiplier`. Set it to 1000 first in every function that uses them.
+- **`game.preg[1]` gives you a copy every time you read it.** Put it in a variable, change that and write it back: `local pos = game.preg[1]; pos:move({ x = 1, y = 0, z = 0 }); game.preg[1] = pos`.
 - **Operations that succeed or fail** (`agent_is_alive`, `key_clicked` and so on) return a boolean, which may be followed by other values. Add an extra pair of parentheses when you put one in function arguments or a table: `f((game.agent_is_alive(agent)))`.
 - **Operations that fetch a value** take 0 as the first argument and give the result as a return value: `local hp = game.store_agent_hit_points(0, agent, 1)`.
 - **Do not hard-code IDs.** The same item has different numbers in different modules. Look it up by name in compiled files such as `../item_kinds1.txt`, as at the top of [plugins/creatures/main.lua](../../plugins/creatures/main.lua).

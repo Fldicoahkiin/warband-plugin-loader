@@ -6,7 +6,7 @@
 
 ![战团竞技场里的机器人、狐狸和骑着狐狸的人](docs/images/creatures.jpg)
 
-上面这些模型用的都是自己的骨架，不是套在人骨架上的：狐狸有 22 根骨头，机器人有 49 根。它们由 [oh-my-openbrf](https://github.com/zhangzhao-gg/openbrf_studio) 从 GLB、FBX 直接导入，由这里的插件驱动。
+上面这些模型用的都是自己的骨架，不是套在人骨架上的：狐狸的模型有 22 根骨头，机器人有 49 根。它们由 [oh-my-openbrf](https://github.com/zhangzhao-gg/openbrf_studio) 从 GLB、FBX 直接导入，由这里的插件驱动。
 
 ## 有什么
 
@@ -29,7 +29,7 @@
 2. 退出游戏，把战团的游戏文件夹拖到 `install.cmd` 上，输入要用的模组名。
 3. 进游戏，在大地图或战斗里按 F10。
 
-需要 WSE2 1.1.5.7 以上，64 位和 32 位都可以。卸载、手动安装和排错见[安装说明](docs/install.md)。
+需要 WSE2 1.1.5.7 以上，64 位和 32 位都可以。卸载和排错见[安装说明](docs/install.md)。
 
 ## 做点什么
 
@@ -53,4 +53,4 @@
 
 ## 许可证
 
-[MIT](LICENSE)。截图里的模型：[Fox](https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/Fox)（模型 PixelMannen，CC0；骨骼和动画 tomkranis，转换 @AsoboStudio 和 @scurest，CC BY 4.0），[RobotExpressive](https://github.com/mrdoob/three.js/tree/dev/examples/models/gltf/RobotExpressive)（Tomás Laulhé，Don McCurdy 修改，CC0）。《骑马与砍杀：战团》是 TaleWorlds Entertainment 的游戏，WSE2 由 K700 开发，本项目与它们没有从属关系。
+[MIT](LICENSE)。截图里的模型：[Fox](https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/Fox)（模型 PixelMannen，CC0；骨骼和动画 tomkranis，转换 @AsoboStudio 和 @scurest，CC BY 4.0），[RobotExpressive](https://github.com/mrdoob/three.js/tree/dev/examples/models/gltf/RobotExpressive)（Tomás Laulhé，Don McCurdy 修改，CC0）。`tools/header_operations.py` 只列出引擎命令的名称和编号，对照自 TaleWorlds 的模块系统和 WSE2 的 SDK，Lua 按名称调用命令时要用到。《骑马与砍杀：战团》是 TaleWorlds Entertainment 的游戏，WSE2 由 K700 开发，本项目与它们没有从属关系。

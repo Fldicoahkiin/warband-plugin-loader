@@ -13,12 +13,14 @@ You need Windows and [WSE2](https://www.wse2.com). The [tested versions table](e
 
 To add another plugin, unpack it, put the whole folder in the game's `plugins` folder and restart the game. Run steps 2 and 3 once for every module that should use plugins. You only need one copy of the plugins themselves.
 
-You can also install from PowerShell, for several modules at once or for the 32-bit program:
+You can also install from the command line, for several modules at once or for the 32-bit program. Go to the unpacked folder first:
 
 ```powershell
-.\tools\install.ps1 -GameDir 'D:\Games\MountBlade Warband' -Module Native,Pendor
-.\tools\install.ps1 -GameDir 'D:\Games\MountBlade Warband' -Module Native -Dll x86
+.\install.cmd 'D:\Games\MountBlade Warband' 'Native,Pendor'
+.\install.cmd 'D:\Games\MountBlade Warband' Native -Dll x86
 ```
+
+You can unpack the archive anywhere except right in the game folder.
 
 The install script changes the places below. Running it again only updates them and never adds anything twice.
 
@@ -32,7 +34,7 @@ The install script changes the places below. Running it again only updates them 
 ## Remove
 
 ```powershell
-.\tools\install.ps1 -GameDir 'D:\Games\MountBlade Warband' -Module Native -Uninstall
+.\install.cmd 'D:\Games\MountBlade Warband' Native -Uninstall
 ```
 
 This removes everything listed above. The loader stays while another module still uses it. Other plugins you installed and the plugin data of your saves are not deleted.

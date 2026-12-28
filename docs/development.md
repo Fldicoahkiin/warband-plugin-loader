@@ -36,7 +36,9 @@ tests/
 ## 测试
 
 ```sh
+luajit tests/lua/globals_test.lua
 luajit tests/lua/loader_test.lua
+luajit tests/lua/creatures_test.lua
 luajit tests/lua/geometry_test.lua
 luajit tests/lua/motion_test.lua
 ```

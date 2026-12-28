@@ -113,7 +113,7 @@ end
 function Machine:play(clip, options)
 	options = options or {}
 	self.clip = self.card.clips[clip] or error(say("%s 没有动画 %s", "%s has no animation %s", self.card.name, tostring(clip)), 2)
-	self.name, self.progress, self.speed, self.done = clip, options.from or 0, options.speed or 1, options.done
+	self.name, self.progress, self.speed, self.done = clip, options.from or 0, options.speed or 1, plugin.callback(options.done)
 	self.loop = options.loop
 	if self.loop == nil then self.loop = self.clip.cyclic end
 	self.running, self.dirty = true, true

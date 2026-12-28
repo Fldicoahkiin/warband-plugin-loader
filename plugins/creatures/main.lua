@@ -158,6 +158,8 @@ end
 ---------------------------------------------------------------- 场上的生物
 
 local dressed = {}
+-- 一帧里很多生物同时打人，场上每个人的位置和胶囊只算一次
+local field, shells = nil, {}
 -- 一个 agent 是哪种生物，普通人和马返回 nil
 function M.kind(agent) return dressed[agent] and dressed[agent].card end
 
@@ -205,10 +207,13 @@ end
 
 -- 骑上高矮不同的坐骑时换一套骑乘动作，下来时换回去
 local function seat(rider, horse)
+	-- 骑手自己也是外来生物时，用的是它自己的动作
+	if dressed[rider] then return end
 	local card = M.kind(horse)
 	for from, to in pairs(card and card.ride or {}) do game.agent_set_personal_animation(rider, from, to) end
 end
 local function unseat(rider, horse)
+	if dressed[rider] then return end
 	local card = M.kind(horse)
 	for from in pairs(card and card.ride or {}) do game.agent_set_personal_animation(rider, from, from) end
 end
@@ -298,7 +303,7 @@ local listeners = {}
 function M.on(creature, event, call)
 	local key = creature .. "\0" .. event
 	listeners[key] = listeners[key] or {}
-	table.insert(listeners[key], call)
+	table.insert(listeners[key], plugin.callback(call))
 end
 local function tell(agent, card, event, action)
 	for _, call in ipairs(listeners[card.name .. "\0" .. event] or {}) do call(agent, action) end
@@ -357,6 +362,7 @@ function M.set_hit(agent, bone, on)
 	local id = type(bone) == "string" and card.bones[bone].id or bone
 	muted[agent] = muted[agent] or {}
 	muted[agent][id] = not on or nil
+	shells[agent] = nil
 end
 
 -- 一个 agent 的全部受击胶囊，算到场景坐标
@@ -393,20 +399,35 @@ function M.span(pos, bone)
 end
 function M.ends(agent, bone) return M.span(M.bone(agent, bone.id), bone) end
 
+local function crowd()
+	if field then return field end
+	field = {}
+	for agent in game.agentsI() do
+		if (game.agent_is_alive(agent)) then
+			game.agent_get_position(62, agent)
+			local o = game.preg[62].o
+			field[#field + 1] = { agent = agent, x = o.x, y = o.y }
+		end
+	end
+	return field
+end
+
 -- 几个胶囊碰到谁，取最深的一个。返回 agent、对方的骨骼编号和位置，没有碰到返回 nil。
 -- options: radius 加粗多少米，skip 是不再算的 agent 集合，only(agent) 返回假时不算
 function M.reach(spans, options)
 	options = options or {}
 	local best
-	for victim in game.agentsI() do
-		if not (options.skip and options.skip[victim]) and (game.agent_is_alive(victim)) and (not options.only or options.only(victim)) then
-			game.agent_get_position(62, victim)
-			local o = game.preg[62].o
+	for _, one in ipairs(crowd()) do
+		local victim, allowed = one.agent, nil
+		if not (options.skip and options.skip[victim]) then
 			local targets
 			for _, span in ipairs(spans) do
-				local dx, dy = o.x - span[1][1], o.y - span[1][2]
+				local dx, dy = one.x - span[1][1], one.y - span[1][2]
 				if dx * dx + dy * dy < 25 then
-					targets = targets or capsules(victim)
+					if allowed == nil then allowed = not options.only or options.only(victim) and true or false end
+					if not allowed then break end
+					shells[victim] = shells[victim] or capsules(victim)
+					targets = shells[victim]
 					for _, target in ipairs(targets) do
 						local gap, at = geometry.nearest(span[1], span[2], target.from, target.to)
 						gap = gap - span.radius - (options.radius or 0) - target.radius
@@ -449,6 +470,18 @@ local function blade(agent, card)
 	return { id = hand.id, from = { 0, 0, 0 }, to = { 0, length, 0 }, radius = 0.03, length = length, item = item }
 end
 
+-- 写错名称时在调用的地方报错，不留到打起来以后
+local function review(card, options, level)
+	if not card.ids[options.action] then error(say("%s 没有动作 %s", "%s has no action %s", card.name, tostring(options.action)), level + 1) end
+	for _, bone in ipairs(options.bones or {}) do
+		if type(bone) == "string" and not card.bones[bone] then error(say("%s 没有骨骼 %s", "%s has no bone %s", card.name, bone), level + 1) end
+	end
+	local checked = {}
+	for key, value in pairs(options) do checked[key] = value end
+	checked.hit = plugin.callback(options.hit)
+	return checked
+end
+
 local strikes = {}
 local function begin(agent, options, channel)
 	local bones = { unpack(options.bones or {}) }
@@ -461,29 +494,35 @@ end
 -- options: action, bones, damage, from, to, radius, item, any, hit(victim, bone, at) 返回数字可以改伤害
 -- channel 是放在哪个通道。人形生物默认用 1，只动上半身，可以边走边打；其他生物用 0，全身一起动。
 function M.strike(agent, options)
-	local card = M.kind(agent)
-	local channel = options.channel or card and card.split and 1 or 0
+	local card = M.kind(agent) or error(say("agent %s 不是外来生物", "agent %s is not an imported creature", tostring(agent)), 2)
+	options = review(card, options, 2)
+	local channel = options.channel or card.split and 1 or 0
 	M.play(agent, options.action, channel)
 	begin(agent, options, channel)
 end
--- 用站、走、跑的动作打人时，打完要交还给引擎
-local function finish(agent)
+-- 用站、走、跑的动作打人时，打完要交还给引擎。脚本另外按住的动作不动
+local function finish(agent, options)
 	strikes[agent] = nil
-	if dressed[agent].held then M.rest(agent) end
+	local who = dressed[agent]
+	if who.held and who.held == who.card.ids[options.action] then M.rest(agent) end
 end
 
 local delivering = false
 local function swing(agent, strike)
 	local options = strike.options
+	if not (game.agent_is_alive(agent)) then
+		strikes[agent] = nil
+		return
+	end
 	local action, progress = M.playing(agent, strike.channel)
 	if action ~= options.action then
-		if strike.started or strike.waited then finish(agent) end
+		if strike.started or strike.waited then finish(agent, options) end
 		strike.waited = true
 		return
 	end
 	strike.started = true
 	if progress < (options.from or 0) then return end
-	if progress > (options.to or 1) then return finish(agent) end
+	if progress > (options.to or 1) then return finish(agent, options) end
 	local victim, bone, at = M.touch(agent, strike.bones, { radius = options.radius, any = options.any, skip = strike.skip })
 	if not victim then return end
 	strike.skip[victim] = true
@@ -508,8 +547,14 @@ local fights = {}
 -- 引擎替它出手、玩家按攻击键时照此判定，走到敌人跟前也会自己出手，每次随便挑一种。
 -- 另有 reach 多近才出手，单位米，默认 2，用武器时至少是武器够得到的距离；every 两次攻击隔几秒，默认 1.5。options 为 nil 时取消
 function M.fight(name, options)
-	M.card(name)
-	fights[name] = options and (options.action and { options } or options)
+	local card = M.card(name)
+	if not options then
+		fights[name] = nil
+		return
+	end
+	local list = {}
+	for i, one in ipairs(options.action and { options } or options) do list[i] = review(card, one, 2) end
+	fights[name] = #list > 0 and list or nil
 end
 
 -- 引擎替 AI 记着最近的几个敌人，只在它们里面找站在面前的
@@ -554,7 +599,9 @@ local function brawl(agent, who, now)
 	local reach, weapon = options.reach or 2, options.weapon and blade(agent, who.card)
 	if weapon then reach = math.max(reach, weapon.length + 0.8) end
 	if foe(agent, reach) then
-		M.strike(agent, options)
+		local channel = options.channel or who.card.split and 1 or 0
+		M.play(agent, options.action, channel)
+		begin(agent, options, channel)
 		who.ready = now + (options.every or 1.5)
 	end
 end
@@ -572,7 +619,7 @@ function M.pair(a, b, options)
 	local offset = options.offset or { 0, 1, 0 }
 	other:move({ x = offset[1], y = offset[2], z = offset[3] })
 	other:rotZ(options.turn or 180)
-	local entry = { a = a, b = b, at = { base, other }, options = options, ends = getTime() / 1000 + (options.seconds or 3) }
+	local entry = { a = a, b = b, at = { base, other }, done = plugin.callback(options.done), ends = getTime() / 1000 + (options.seconds or 3) }
 	for i, agent in ipairs({ a, b }) do
 		game.agent_set_no_dynamics(agent, 1)
 		game.preg[61] = entry.at[i]
@@ -594,14 +641,13 @@ local function keep(entry)
 		if (game.agent_is_active(agent)) then
 			if over then
 				game.agent_set_no_dynamics(agent, 0)
-				M.rest(agent)
+				if (game.agent_is_alive(agent)) then M.rest(agent) end
 			else
 				game.preg[61] = entry.at[i]
 				game.agent_set_position(agent, 61)
 			end
 		end
 	end
-	if over and entry.options.done then entry.options.done() end
 	return over
 end
 
@@ -611,11 +657,15 @@ local SPAWN, BEFORE, HIT, MOUNT, DISMOUNT = -25, -19, -28, -55, -56
 for template = 0, game.getNumTemplates() - 1 do
 	game.addTrigger(template, BEFORE, 0, 0, function()
 		dressed, strikes, pairs_playing, muted = {}, {}, {}, {}
+		field, shells = nil, {}
 		for item, card in pairs(mounts) do game.item_set_horse_skeleton_model(item, card.skeleton) end
 		for id, troop in pairs(troops) do
 			if races[(game.troop_get_type(0, troop))] then
 				local taken = unhorse(troop)
-				if troop == PLAYER and taken[1] then game.troop_add_item(troop, taken[1].item, taken[1].modifier) end
+				-- 玩家自己和同伴的马放进玩家的行囊
+				if troop == PLAYER or (game.troop_is_hero(troop)) and (game.main_party_has_troop(troop)) then
+					for _, horse in ipairs(taken) do game.troop_add_item(PLAYER, horse.item, horse.modifier) end
+				end
 				if #taken > 0 then plugin.log(say("%s 是外来生物，不能骑着马上场，已经拿掉它的马", "%s is an imported creature and cannot spawn on a horse, its horse was removed", id)) end
 			end
 		end
@@ -642,6 +692,7 @@ for template = 0, game.getNumTemplates() - 1 do
 end
 plugin.on_mission_frame(function()
 	local now = getTime() / 1000
+	field, shells = nil, {}
 	for agent, who in pairs(dressed) do
 		if (game.agent_is_active(agent)) then
 			brawl(agent, who, now)
@@ -655,7 +706,10 @@ plugin.on_mission_frame(function()
 	end
 	for agent, strike in pairs(strikes) do swing(agent, strike) end
 	for i = #pairs_playing, 1, -1 do
-		if keep(pairs_playing[i]) then table.remove(pairs_playing, i) end
+		if keep(pairs_playing[i]) then
+			local done = table.remove(pairs_playing, i).done
+			if done then done() end
+		end
 	end
 end)
 

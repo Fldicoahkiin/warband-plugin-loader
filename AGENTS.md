@@ -16,7 +16,7 @@ A plugin system for Mount & Blade: Warband with WSE2. A Lua loader that lets sev
 
 | | |
 |---|---|
-| Offline tests (any system) | `luajit tests/lua/loader_test.lua`, `geometry_test.lua`, `motion_test.lua` |
+| Offline tests (any system) | `luajit tests/lua/loader_test.lua`, and `globals_test.lua`, `creatures_test.lua`, `geometry_test.lua`, `motion_test.lua` beside it |
 | Documentation links and examples | `python3 tools/check_docs.py` |
 | DLLs and their tests (Windows) | `cmake --preset win-x64 && cmake --build --preset win-x64 && ctest --preset win-x64`, then `win-x86` |
 | Installer | `tests\install_test.ps1` |

@@ -8,6 +8,9 @@ local function there()
 	return fox and (game.agent_is_active(fox)) and (game.agent_is_alive(fox))
 end
 
+-- agent 编号每次进场景都从头开始，上一场的狐狸不能留到下一场
+plugin.on_mission_start(function() fox = nil end)
+
 -- 把 61 号位置放到玩家旁边，x 向右，y 向前
 local function beside(player, x, y)
 	game.agent_get_position(61, player)

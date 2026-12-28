@@ -13,12 +13,14 @@
 
 别的插件解压后整个文件夹放进游戏的 `plugins` 里，重启游戏。每个想用插件的模组都要运行一次第 2、3 步，插件本身只需要放一份。
 
-也可以在 PowerShell 里装，一次几个模组，或指定 32 位：
+也可以在命令行里装，一次几个模组，或指定 32 位。先进入解压出来的文件夹：
 
 ```powershell
-.\tools\install.ps1 -GameDir 'D:\Games\MountBlade Warband' -Module Native,Pendor
-.\tools\install.ps1 -GameDir 'D:\Games\MountBlade Warband' -Module Native -Dll x86
+.\install.cmd 'D:\Games\MountBlade Warband' 'Native,Pendor'
+.\install.cmd 'D:\Games\MountBlade Warband' Native -Dll x86
 ```
+
+压缩包解压在哪里都行，只是不要直接解压在游戏文件夹里。
 
 安装脚本改了这些地方，重复运行只会更新，不会重复写：
 
@@ -32,7 +34,7 @@
 ## 卸载
 
 ```powershell
-.\tools\install.ps1 -GameDir 'D:\Games\MountBlade Warband' -Module Native -Uninstall
+.\install.cmd 'D:\Games\MountBlade Warband' Native -Uninstall
 ```
 
 去掉上面写入的全部内容。还有别的模组在用时，加载器留着。自己装的其他插件和存档里的插件数据不会删。

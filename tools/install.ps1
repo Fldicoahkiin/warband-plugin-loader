@@ -19,6 +19,14 @@ $chinese = (Get-UICulture).Name -like 'zh*'
 function Pick([string] $Zh, [string] $En) { if ($chinese) { $Zh } else { $En } }
 function Say([string] $Zh, [string] $En) { Write-Host (Pick $Zh $En) }
 
+# 用 -File 运行时，Native,Pendor 会当成一个词传进来
+$Module = @($Module -split ',' | ForEach-Object { $_.Trim() } | Where-Object { $_ })
+if (-not (Test-Path -LiteralPath $GameDir -PathType Container)) { throw (Pick "没有文件夹 $GameDir。" "No folder $GameDir.") }
+$GameDir = (Resolve-Path -LiteralPath $GameDir).ProviderPath.TrimEnd('\')
+if ($root.TrimEnd('\') -eq $GameDir) {
+    throw (Pick '安装包不能直接解压在游戏文件夹里。换一个文件夹解压，再运行安装。' 'The package must not be unpacked right in the game folder. Unpack it somewhere else and run the installer again.')
+}
+
 $line = 'dofile("../../../plugins/loader/init.lua")'
 $begin = '# >>> plugin loader'
 $end = '# <<< plugin loader'
@@ -34,7 +42,7 @@ foreach ($name in $Module) {
         throw (Pick "没有模组 $name。" "No module $name.")
     }
 }
-$folder = (Resolve-Path -LiteralPath $GameDir).ProviderPath.TrimEnd('\') + '\'
+$folder = $GameDir + '\'
 if (Get-Process mb_warband* -ErrorAction SilentlyContinue | Where-Object { "$($_.Path)".StartsWith($folder, 'OrdinalIgnoreCase') }) {
     throw (Pick '战团正在运行，先退出。' 'Warband is running. Quit it first.')
 }
@@ -95,7 +103,7 @@ if ($Uninstall) {
         $main = Join-Path $lua 'main.lua'
         if (Test-Path -LiteralPath $main) {
             $text = Read-Text $main
-            $rest = [regex]::Replace($text, "(?m)^$([regex]::Escape($line))\r?\n?", '')
+            $rest = $text.Replace("$line`r`n", '').Replace("$line`n", '').Replace($line, '')
             if (-not $rest.Trim()) { Remove-Item -LiteralPath $main } elseif ($rest -ne $text) { Write-Text $main $rest }
         }
         Uninstall-Operations $lua
@@ -128,7 +136,7 @@ if ($Uninstall) {
 if (-not $Dll) { $Dll = if (Test-Path -LiteralPath (Join-Path $GameDir 'mb_warband_wse2_x64.exe')) { 'x64' } else { 'x86' } }
 New-Item -ItemType Directory -Force $plugins | Out-Null
 Copy-Item -LiteralPath "$root\loader" $plugins -Recurse -Force
-Copy-Item "$root\plugins\*" $plugins -Recurse -Force
+Get-ChildItem -LiteralPath "$root\plugins" | ForEach-Object { Copy-Item -LiteralPath $_.FullName $plugins -Recurse -Force }
 if ($Dll -ne 'none') {
     $built = "$root\dll\$Dll\winhttp.dll"
     if (-not (Test-Path -LiteralPath $built)) {
@@ -145,7 +153,12 @@ foreach ($name in $Module) {
     $main = Join-Path $lua 'main.lua'
     $text = Read-Text $main
     # 放在最前面，模组自己的脚本登记的钩子才能和插件共用
-    if (-not $text.Contains($line)) { Write-Text $main "$line`n$text" }
+    if (-not $text.Contains($line)) {
+        # 文件开头的 UTF-8 标记要留在最前面
+        $mark = $latin.GetString([byte[]](0xEF, 0xBB, 0xBF))
+        $head = if ($text.StartsWith($mark, 'Ordinal')) { $mark } else { '' }
+        Write-Text $main "$head$line`n$($text.Substring($head.Length))"
+    }
     Install-Operations $lua
     Say "模组 $name 已经可以用插件。" "Module $name can use plugins now."
 }

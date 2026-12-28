@@ -24,6 +24,16 @@ function M.satisfies(version, wanted)
 	return true
 end
 
+-- 清单里写错种类的项目，返回它的名称
+function M.mistake(manifest)
+	for _, key in ipairs({ "requires", "conflicts", "after", "before", "modules", "settings" }) do
+		if manifest[key] ~= nil and type(manifest[key]) ~= "table" then return key end
+	end
+	for key, option in pairs(manifest.settings or {}) do
+		if type(option) ~= "table" or option.default == nil then return "settings." .. tostring(key) end
+	end
+end
+
 -- 依赖可以写成列表 { "a" } 或带版本 { a = ">=1.0" }
 local function each(list)
 	local out = {}
@@ -39,6 +49,9 @@ local function sorted(set)
 	table.sort(out)
 	return out
 end
+
+-- 清单里依赖的全部插件
+function M.needs(manifest) return sorted(each(manifest.requires)) end
 
 -- plugins: id -> 清单。wanted: 玩家排的顺序 { { id=, on= }, ... }，没有列出的排在后面。
 -- host: { wse2 = 版本, module = 模组名, loader = 加载器版本, say = 取文字的函数 }

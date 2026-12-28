@@ -46,7 +46,7 @@ function Rig:play(action, options)
 	local id = self.card.ids[action] or error(say("%s 没有动作 %s", "%s has no action %s", self.card.name, tostring(action)), 2)
 	local channel = options.channel or 0
 	checked(native.play(self.prop, channel, id, options.variation or 0, options.speed or 1, options.blend or 0.2, options.loop))
-	self[channel] = { action = action, done = options.done }
+	self[channel] = { action = action, done = plugin.callback(options.done) }
 	if channel == 0 then reapply(self) end
 end
 function Rig:stop(channel, blend)

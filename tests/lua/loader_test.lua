@@ -252,6 +252,75 @@ test("存档数据按插件分开，拆掉再装回来还在", function()
 	back.call("OnLoadSave", 1)
 	equal(again.apis.counter.n(), 2, "数据还在")
 end)
+test("模组自己后写的回调不会顶掉加载器的", function()
+	local count = { [P .. "count/plugin.lua"] = "return {}", [P .. "count/main.lua"] = "plugin.provide({ data = plugin.data })" }
+	local state = {}
+	local loader, fake = boot(count, state)
+	-- 模组的 main.lua 在加载器那一行之后才写这些
+	local own = {}
+	fake.game.OnSave = function(slot) own[#own + 1] = "save" .. slot end
+	fake.game.OnLoadSave = function(slot) own[#own + 1] = "load" .. slot end
+	fake.game.OnWorldTrigger = function() own[#own + 1] = "world" end
+	fake.game.hookScript("game_start", function() own[#own + 1] = "start" end)
+	fake.game.OnRglLogWrite("Loading time")
+	loader.apis.count.data().n = 77
+	fake.call("OnSave", 1)
+	fake.script("game_start")
+	equal(loader.apis.count.data().n, nil, "新游戏从头开始")
+	fake.call("OnLoadSave", 1)
+	equal(loader.apis.count.data().n, 77, "数据存下又读回")
+	fake.press(0x44)
+	equal(fake.overlays() ~= nil, true, "F10 打开菜单")
+	equal(own, { "save1", "start", "load1", "world" }, "模组自己的也都收到")
+end)
+test("一个插件的数据存不了时，其他插件的照样存下", function()
+	local files = { [P .. "bad/plugin.lua"] = "return {}", [P .. "bad/main.lua"] = "plugin.data().n = 1 / 0; plugin.provide(plugin.data)",
+		[P .. "good/plugin.lua"] = "return {}", [P .. "good/main.lua"] = "plugin.provide(plugin.data)" }
+	local state = {}
+	local loader, fake = boot(files, state)
+	loader.apis.good().n = 5
+	fake.call("OnSave", 1)
+	equal(table.concat(loader.lines, "\n"):find("bad 的数据没有存进存档 1", 1, true) ~= nil, true, "日志点名")
+	local again, back = boot(files, state)
+	back.call("OnLoadSave", 1)
+	equal(again.apis.good().n, 5, "好的还在")
+end)
+test("plugin.lua 里写错种类的项目只影响它自己", function()
+	for _, wrong in ipairs({ "requires = 'a'", "modules = 'Native'", "conflicts = 'x'", "settings = { speed = 5 }", "settings = 3" }) do
+		local loader = boot({ [P .. "bad/plugin.lua"] = "return { " .. wrong .. " }", [P .. "bad/main.lua"] = "",
+			[P .. "good/plugin.lua"] = "return {}", [P .. "good/main.lua"] = "" })
+		equal(loader.order, { "good" }, wrong)
+		equal(loader.why.bad:find("格式不对", 1, true) ~= nil, true, wrong)
+	end
+end)
+test("重新加载一个插件时，用到它的也重新运行", function()
+	local loader = boot({
+		[P .. "lib/plugin.lua"] = "return {}", [P .. "lib/main.lua"] = "plugin.provide({})",
+		[P .. "user/plugin.lua"] = "return { requires = { 'lib' } }", [P .. "user/main.lua"] = "plugin.provide({ lib = plugin.use('lib') })",
+		[P .. "other/plugin.lua"] = "return {}", [P .. "other/main.lua"] = "plugin.provide({})",
+	})
+	local other = loader.apis.other
+	loader.reload("lib")
+	equal(loader.apis.user.lib == loader.apis.lib, true, "拿到新的接口")
+	equal(loader.apis.other == other, true, "无关的不动")
+end)
+test("交给别的插件的函数出错算自己的，停用以后不再调用", function()
+	local loader, fake = boot({
+		[P .. "lib/plugin.lua"] = "return { vital = true }",
+		[P .. "lib/main.lua"] = "local list = {}; plugin.provide({ on = function(f) list[#list + 1] = plugin.callback(f) end }); plugin.on_mission_frame(function() for _, f in ipairs(list) do f() end end)",
+		[P .. "user/plugin.lua"] = "return { requires = { 'lib' } }",
+		[P .. "user/main.lua"] = "calls = 0; plugin.provide({ calls = function() return calls end }); plugin.use('lib').on(function() calls = calls + 1 error('坏了') end)",
+	})
+	for _ = 1, 9 do fake.frame(0) end
+	equal(loader.apis.user.calls(), 5, "五次以后停用")
+	equal(loader.hooks.stopped, { user = true }, "停用的是写错的那个")
+end)
+test("一个函数一直出错时，同一个插件的其他函数正常也会停用", function()
+	local loader, fake = boot({ [P .. "half/plugin.lua"] = "return {}",
+		[P .. "half/main.lua"] = "plugin.on_mission_frame(function() end) plugin.on_mission_frame(function() error('坏了') end)" })
+	for _ = 1, 20 do fake.frame(0) end
+	equal(loader.hooks.stopped, { half = true }, "停用")
+end)
 test("设置有默认值、有范围，改了会记住", function()
 	local files = { [P .. "s/plugin.lua"] = "return { settings = { speed = { default = 5, min = 1, max = 9 }, on = { default = true } } }", [P .. "s/main.lua"] = "plugin.provide(plugin.settings)" }
 	local state = {}

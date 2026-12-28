@@ -6,7 +6,7 @@ A plugin system for *Mount & Blade: Warband* with [WSE2](https://www.wse2.com). 
 
 ![A robot, a fox and a man riding a fox in a Warband arena](docs/images/creatures.jpg)
 
-These models use their own skeletons instead of the human one: the fox has 22 bones, the robot 49. They were imported straight from GLB and FBX files with [oh-my-openbrf](https://github.com/zhangzhao-gg/openbrf_studio) and are driven by the plugins here.
+These models use their own skeletons instead of the human one: the fox model has 22 bones, the robot 49. They were imported straight from GLB and FBX files with [oh-my-openbrf](https://github.com/zhangzhao-gg/openbrf_studio) and are driven by the plugins here.
 
 ## What you get
 
@@ -29,7 +29,7 @@ Three plugins are included:
 2. Quit the game, drag your Warband folder onto `install.cmd` and type the name of the module.
 3. Start the game and press F10 on the map or in battle.
 
-Needs WSE2 1.1.5.7 or later, 64-bit or 32-bit. See the [install page](docs/en/install.md) for removal, manual installation and troubleshooting.
+Needs WSE2 1.1.5.7 or later, 64-bit or 32-bit. See the [install page](docs/en/install.md) for removal and troubleshooting.
 
 ## Make something
 

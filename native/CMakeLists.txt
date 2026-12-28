@@ -28,11 +28,11 @@ foreach(id IN ITEMS prop_rigs)
     target_include_directories(${id} PRIVATE include)
     target_link_options(${id} PRIVATE /NOIMPLIB)
     set_target_properties(${id} PROPERTIES OUTPUT_NAME ${id}_${arch})
+    # 和 plugin.lua 放在一起，plugins 文件夹可以直接复制进游戏
+    install(TARGETS ${id} RUNTIME DESTINATION ${CMAKE_SOURCE_DIR}/plugins/${id})
 endforeach()
 
 install(TARGETS loader RUNTIME DESTINATION ${arch})
-# 和 plugin.lua 放在一起，plugins 文件夹可以直接复制进游戏
-install(TARGETS prop_rigs RUNTIME DESTINATION ${CMAKE_SOURCE_DIR}/plugins/prop_rigs)
 
 if(BUILD_TESTING)
     add_executable(native_test tests/native_test.cpp loader/imports.cpp loader/symbols.cpp)

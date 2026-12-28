@@ -27,7 +27,7 @@ This turns a public fox model into a creature that walks, runs, carries a rider 
 Do not try this on a module you are playing. In `Modules`, copy `Native` to `FoxTest`, or use "Copy this mod…" in oh-my-openbrf. Then install the loader into that module:
 
 ```powershell
-.\tools\install.ps1 -GameDir 'D:\Games\MountBlade Warband' -Module FoxTest
+.\install.cmd 'D:\Games\MountBlade Warband' FoxTest
 ```
 
 <a id="step-2"></a>
@@ -73,6 +73,8 @@ Press L to call one you can ride. Walk up to it and press F to mount. In a campa
 
 <a id="step-5"></a>
 ## 5. Cut an attack action
+
+Quit the game first, because actions are only read when it starts.
 
 `Fox.glb` has three animations: Survey (looking around), Walk and Run. There is no attack, so cut the part of Survey where the fox lowers its head.
 
@@ -128,7 +130,7 @@ creatures.on("fox", "bite", function(agent)
 end)
 ```
 
-You do not need to restart the game: press F10, select "Fox friend" and click "Reload".
+Start the game, press K in a battle and walk up to an enemy to see it bite. From now on you do not need to restart when you change only this file: press F10, select "Fox friend" and click "Reload".
 
 <a id="step-7"></a>
 ## 7. Adjust the hit capsules

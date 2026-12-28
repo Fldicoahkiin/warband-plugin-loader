@@ -28,8 +28,12 @@ LuaApi lua;
 // 说明都写成“中文\nEnglish”，Lua 加载器按游戏语言取一行
 std::string symbols_error;
 
-// 这个系统的 winhttp.dll 里没有的函数
+// 这个系统的 winhttp.dll 里没有的函数。32 位的函数要自己清理参数，不知道有几个就不能返回
 std::intptr_t __stdcall missing() {
+#ifndef _WIN64
+    constexpr DWORD kEntryPointNotFound = 0xC0000139;
+    RaiseException(kEntryPointNotFound, EXCEPTION_NONCONTINUABLE, 0, nullptr);
+#endif
     SetLastError(ERROR_PROC_NOT_FOUND);
     return 0;
 }

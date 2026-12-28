@@ -36,7 +36,9 @@ Code that touches the engine is in only two places: `hooks.lua` and each plugin'
 ## Tests
 
 ```sh
+luajit tests/lua/globals_test.lua
 luajit tests/lua/loader_test.lua
+luajit tests/lua/creatures_test.lua
 luajit tests/lua/geometry_test.lua
 luajit tests/lua/motion_test.lua
 ```

@@ -77,6 +77,8 @@ local function discover()
 			if not ok or type(manifest) ~= "table" then
 				manifest = { error = say("plugin.lua 有错：%s", "plugin.lua failed: %s", tostring(manifest)) }
 			end
+			local wrong = order.mistake(manifest)
+			if wrong then manifest = { error = say("plugin.lua 的 %s 格式不对，应当是一个表", "%s in plugin.lua has the wrong form, it should be a table", wrong) } end
 			manifest.id = manifest.id or name
 			manifest.folder = ROOT .. name .. "/"
 			manifest.version = tostring(manifest.version or "0")
@@ -133,12 +135,15 @@ end
 
 ---------------------------------------------------------------- 运行插件
 
-local ranks = { module = 0, loader = -1 }
+-- 加载器自己先读档、最后存档，这样插件在存档前写进 plugin.data() 的内容也能存下
+local ranks = { module = 0, loader = -1, saver = math.huge }
+local BUILTIN = { module = true, loader = true, saver = true }
 local generation = {}
 local hooks = dofile(ROOT .. "loader/hooks.lua").new(game, {
 	log = loader.log,
 	say = say,
-	rank = function(owner) return ranks[owner] or math.huge end,
+	rank = function(owner) return ranks[owner] or 1e6 end,
+	vital = function(owner) return BUILTIN[owner] or loader.plugins[owner] and loader.plugins[owner].vital end,
 	failed = function(owner, reason)
 		loader.why[owner] = say("连续出错，已停用：%s", "stopped after repeated errors: %s", reason)
 		pcall(function() game.display_message(text.spaced(say("插件 %s 连续出错，已停用。详情见 plugins.log", "Plugin %s was stopped after repeated errors. See plugins.log", owner)), 0xFFFF6666) end)
@@ -194,15 +199,29 @@ local function object_for(manifest)
 		saved[id] = saved[id] or {}
 		return saved[id]
 	end
-	-- 每一帧，任何任务里
-	function plugin.on_mission_frame(call)
+	-- 别的插件交来的函数，用它包一层再存下来。出错算交来的那个插件的，它停用或重新加载以后不再调用
+	function plugin.callback(call)
+		if call == nil then return nil end
+		local owner = hooks.owner
+		local born = generation[owner]
+		return function(...)
+			if hooks.stopped[owner] or generation[owner] ~= born then return end
+			local result = { hooks.run(owner, call, ...) }
+			if result[1] then return unpack(result, 2, table.maxn(result)) end
+		end
+	end
+	local function in_every_mission(check, call)
 		for i = 0, game.getNumTemplates() - 1 do
-			game.addTrigger(i, 0, 0, 0, function()
+			game.addTrigger(i, check, 0, 0, function()
 				call()
 				return false
 			end)
 		end
 	end
+	-- 每一帧，任何任务里
+	function plugin.on_mission_frame(call) in_every_mission(0, call) end
+	-- 每次进战斗、城镇这类场景之前。agent 编号从头开始数，记下的编号要在这里清掉
+	function plugin.on_mission_start(call) in_every_mission(-19, call) end
 	return plugin
 end
 
@@ -244,15 +263,28 @@ local function start(id)
 	return ok
 end
 
--- 改了插件的代码以后重新运行它，不用重启游戏
-function loader.reload(id)
+local function restart(id)
 	hooks.clear(id)
 	hooks.stopped[id] = nil
 	loader.why[id] = nil
-	local fresh, manifest = pcall(dofile, ROOT .. id .. "/plugin.lua")
-	if fresh and type(manifest) == "table" then loader.plugins[id].settings = manifest.settings end
 	local ok = start(id)
 	loader.log(ok and say("重新加载了 %s", "reloaded %s", id) or say("重新加载 %s 失败：%s", "could not reload %s: %s", id, tostring(loader.why[id])))
+	return ok
+end
+
+-- 改了插件的代码以后重新运行它，不用重启游戏。用到它的插件拿着旧的接口，也一起重新运行
+function loader.reload(id)
+	local fresh, manifest = pcall(dofile, ROOT .. id .. "/plugin.lua")
+	if fresh and type(manifest) == "table" and not order.mistake(manifest) then loader.plugins[id].settings = manifest.settings end
+	local again, ok = { [id] = true }, restart(id)
+	for _, other in ipairs(loader.order) do
+		for _, needed in ipairs(order.needs(loader.plugins[other])) do
+			if again[needed] and not again[other] then
+				again[other] = true
+				restart(other)
+			end
+		end
+	end
 	return ok
 end
 
@@ -260,13 +292,24 @@ end
 
 local function slot_file(slot) return string.format("%s/saves/slot_%d.lua", DATA, slot) end
 local function hours() return (game.store_current_hours(0)) end
-hooks.run("module", function()
+hooks.run("saver", function()
 	game.OnSave = function(slot)
 		mkdir(DATA)
 		mkdir(DATA .. "/saves")
-		local ok, why = store.write(slot_file(slot), { format = 1, hours = hours(), plugins = saved })
+		local good = {}
+		for id, data in pairs(saved) do
+			local fine, why = pcall(store.encode, data)
+			if fine then
+				good[id] = data
+			else
+				loader.log(say("%s 的数据没有存进存档 %d：%s", "the data of %s was not saved in slot %d: %s", id, slot, tostring(why)))
+			end
+		end
+		local ok, why = store.write(slot_file(slot), { format = 1, hours = hours(), plugins = good })
 		if not ok then loader.log(say("存档 %d 的插件数据没有写入：%s", "plugin data of save %d was not written: %s", slot, tostring(why))) end
 	end
+end)
+hooks.run("loader", function()
 	game.OnLoadSave = function(slot)
 		local all = store.read(slot_file(slot))
 		-- 去掉的插件的数据也留着，装回来还能接着用
@@ -334,7 +377,7 @@ loader.order, loader.why = order.resolve(loader.plugins, wanted(), host)
 loader.log(say("加载器 %s，WSE2 %s，模组 %s", "loader %s, WSE2 %s, module %s", VERSION, host.wse2, host.module))
 for i, id in ipairs(loader.order) do ranks[id] = i end
 if game.script then
-	hooks.run("module", function()
+	hooks.run("loader", function()
 		local ok, script = pcall(function() return game.script.game_start end)
 		if ok and script then game.hookScript(script, function() loader.new_game() end) end
 	end)
@@ -343,10 +386,7 @@ for _, id in ipairs(loader.order) do
 	local plugin = loader.plugins[id]
 	-- 依赖的插件加载失败时，不再运行它
 	local blocked
-	for key, value in pairs(plugin.requires or {}) do
-		local other = type(key) == "number" and value or key
-		if hooks.stopped[other] then blocked = other end
-	end
+	for _, other in ipairs(order.needs(plugin)) do if hooks.stopped[other] then blocked = other end end
 	if blocked then
 		hooks.stop(id)
 		loader.why[id] = say("依赖的 %s 没有加载", "requires %s, which did not load", blocked)

@@ -45,6 +45,38 @@ try {
     Install @{ Module = 'Native', 'Own' }
     Check (-not (Compare-Object $first (Get-Hashes))) 'installing again changes nothing'
 
+    # 记事本存的 UTF-8 带标记，标记要留在最前面
+    $bom = [byte[]](0xEF, 0xBB, 0xBF)
+    New-Item -ItemType Directory "$game\Modules\Marked\lua" | Out-Null
+    Set-Content "$game\Modules\Marked\module.ini" 'module_name = x'
+    $script = $bom + [Text.Encoding]::ASCII.GetBytes("print('own')`r`n")
+    [IO.File]::WriteAllBytes("$game\Modules\Marked\lua\main.lua", $script)
+    Install @{ Module = 'Marked' }
+    $now = [IO.File]::ReadAllBytes("$game\Modules\Marked\lua\main.lua")
+    Check ("$($now[0..2])" -eq "$bom" -and [Text.Encoding]::UTF8.GetString($now, 3, $line.Length) -eq $line) 'the mark of a UTF-8 script stays in front'
+    Install @{ Module = 'Marked'; Uninstall = $true }
+    Check ("$([IO.File]::ReadAllBytes("$game\Modules\Marked\lua\main.lua"))" -eq "$script") 'and uninstalling restores that script byte for byte'
+    Remove-Item -LiteralPath "$game\Modules\Marked" -Recurse -Force
+
+    Push-Location (Split-Path $game)
+    & $install -GameDir (Split-Path $game -Leaf) -Module 'Native,Own' 6>$null
+    Pop-Location
+    Check (-not (Compare-Object $first (Get-Hashes))) 'a relative path and a list in one word work too'
+
+    # 解压在带方括号的文件夹里，和直接解压在游戏文件夹里
+    $odd = Join-Path $game '[new] loader'
+    New-Item -ItemType Directory $odd | Out-Null
+    foreach ($name in 'loader', 'plugins', 'tools') { Copy-Item "$root\$name" -Destination $odd.Replace('[', '`[').Replace(']', '`]') -Recurse }
+    Remove-Item -LiteralPath "$game\plugins\creatures" -Recurse -Force
+    & "$odd\tools\install.ps1" -GameDir $game 6>$null
+    Check (Test-Path "$game\plugins\creatures\plugin.lua") 'brackets in the folder name of the package do no harm'
+    Remove-Item -LiteralPath $odd -Recurse -Force
+    New-Item -ItemType Directory "$game\tools" | Out-Null
+    Copy-Item "$root\tools\*" "$game\tools"
+    $message = try { & "$game\tools\install.ps1" -GameDir $game -Uninstall 6>$null } catch { "$_" }
+    Check ($message -and (Test-Path "$game\plugins\loader\init.lua")) 'a package unpacked right in the game folder is refused'
+    Remove-Item -LiteralPath "$game\tools" -Recurse -Force
+
     # 其他工具的 winhttp.dll
     [IO.File]::WriteAllText("$game\winhttp.dll", 'another tool')
     New-Item -ItemType Directory "$game\plugins\mine" | Out-Null
