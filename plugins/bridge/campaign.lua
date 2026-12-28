@@ -1,7 +1,8 @@
 -- 大地图上的工具。引擎只在鼠标点中地图时才让玩家的队伍出发，所以先把鼠标移到目标在屏幕上的位置。
 return function(bridge, native, json)
 	local LEFT = 0xE0
-	local REACH = 6  -- 一次最多点这么远，点不到时减半，镜头后面能看见的地方很近
+	-- 先直接点目的地，引擎会绕开水和山。看不见或走不过去时，改点路上越来越近的地方
+	local REACH = { math.huge, 12, 6, 3, 1.5 }
 
 	local function place(party)
 		game.party_get_position(1, party)
@@ -113,21 +114,22 @@ return function(bridge, native, json)
 				bridge.after(20, function() done(text .. "\n" .. bridge.look()) end)
 			end
 			local step
-			function step(reach)
-				reach = reach or REACH
+			function step(try)
+				try = try or 1
+				local reach = REACH[try]
+				if not reach then return stop(string.format("no way found, %.1f left. Try a place in between with x and y", distance(place(0), target()))) end
 				local here, goal = place(0), target()
 				local far = distance(here, goal)
 				local spot = goal
 				if far > reach then spot = { x = here.x + (goal.x - here.x) / far * reach, y = here.y + (goal.y - here.y) / far * reach } end
 				aim(spot, function(found)
 					if not found then
-						if reach > 0.8 then return step(reach / 2) end
-						return stop(string.format("could not point at the way, %.1f left", far))
+						return step(try + 1)
 					end
 					native.hold(LEFT, true)
 					bridge.after(3, function()
 						native.hold(LEFT, false)
-						local began, last, still = getTime(), place(0), 0
+						local began, from, last, still = getTime(), place(0), place(0), 0
 						bridge.job(function()
 							if window() ~= map then stop("something came up on the way") return true end
 							local now = place(0)
@@ -136,7 +138,11 @@ return function(bridge, native, json)
 							local left = distance(now, target())
 							if getTime() > finish then stop(string.format("the time is up, %.1f left", left)) return true end
 							if not args.party and left < 0.3 then stop("arrived") return true end
-							if still > 60 or distance(now, spot) < 0.4 and far > reach or getTime() - began > 6000 then step() return true end
+							if still > 60 then
+								step(distance(now, from) < 0.05 and try + 1 or 1)
+								return true
+							end
+							if distance(now, spot) < 0.4 and far > reach or getTime() - began > 15000 then step() return true end
 							return false
 						end)
 					end)

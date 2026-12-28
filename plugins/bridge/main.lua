@@ -38,7 +38,9 @@ local function answer(client, id, result, problem)
 end
 
 -- 一次只运行一个工具，后面的请求排队，这样连着发来的几步会按顺序发生
-local busy = false
+local busy, since = false, 0
+local LONGEST = 330  -- 秒。工具没有回答时不能让 AI 一直等
+local give_up
 local function call_tool(client, id, params)
 	local tool = tools[params.name]
 	if not tool then return answer(client, id, nil, { code = -32602, message = "Unknown tool: " .. tostring(params.name) }) end
@@ -53,7 +55,8 @@ local function call_tool(client, id, params)
 	for name, rule in pairs(tool.input or {}) do
 		if rule.required and args[name] == nil then return done(nil, "missing argument: " .. name) end
 	end
-	busy = true
+	busy, since = true, getTime()
+	give_up = function() done(nil, "this took too long and was given up") end
 	local ok, value, why = pcall(tool.run, args, done)
 	if not ok then done(nil, value) elseif value ~= nil or why ~= nil then done(value, why) end
 end
@@ -370,17 +373,23 @@ M.tool({
 	end,
 })
 -- 只给算东西和问游戏要用的函数，不给读写文件和载入代码的
-local safe = {}
-for _, name in ipairs({ "assert", "error", "ipairs", "math", "next", "pairs", "pcall", "select", "string", "table", "tonumber", "tostring", "type", "unpack", "bit" }) do safe[name] = _G[name] end
+-- 库用副本，运行的代码改了它们也影响不到这里
+local safe, load, byte = {}, loadstring, string.byte
+for _, name in ipairs({ "assert", "error", "ipairs", "next", "pairs", "pcall", "select", "tonumber", "tostring", "type", "unpack" }) do safe[name] = _G[name] end
+for _, name in ipairs({ "math", "string", "table", "bit" }) do
+	safe[name] = {}
+	for key, value in pairs(_G[name] or {}) do safe[name][key] = value end
+end
+safe.string.dump = nil
 safe.game, safe.engine = game, LOADER.apis.engine
 if plugin.settings.lua then M.tool({
 	name = "lua",
 	description = "Run Lua inside the game and get the value it returns. game.<operation>(...) calls any operation of the module system, for example game.troop_get_slot, and game.const holds the constants.",
 	input = { code = { type = "string", required = true, description = "Statements; use return to get something back" } },
 	run = function(args)
-		if args.code:byte() == 27 then return nil, "only source code is accepted" end
-		local chunk, why = loadstring("return " .. args.code, "=lua")
-		if not chunk then chunk, why = loadstring(args.code, "=lua") end
+		if type(args.code) ~= "string" or byte(args.code, 1) == 27 then return nil, "only source code is accepted" end
+		local chunk, why = load("return " .. args.code, "=lua")
+		if not chunk then chunk, why = load(args.code, "=lua") end
 		if not chunk then return nil, why end
 		setfenv(chunk, setmetatable({}, { __index = safe }))
 		local result = { pcall(chunk) }
@@ -428,6 +437,7 @@ end
 local playing = false
 local function connect()
 	local name = native.open()
+	if not name then return plugin.log("%s", plugin.say("管道的名字被别的程序占用，没有打开", "another program has taken the name of the pipe, not listening")) end
 	plugin.log("listening on %s", name)
 	native.on_frame(function()
 		local ok, why = pcall(function()
@@ -448,6 +458,11 @@ local function connect()
 			end
 		end)
 		if not ok then plugin.log("%s", tostring(why)) end
+		if busy and getTime() - since > LONGEST * 1000 then
+			jobs = {}
+			native.release()
+			give_up()
+		end
 		if native.player_acted() then playing = false end
 		native.freeze(playing and plugin.settings.wait and not busy and #jobs == 0)
 	end)

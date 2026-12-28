@@ -16,7 +16,13 @@ namespace {
 
 constexpr wchar_t kPrefix[] = L"warband-bridge-";
 
-// 别的程序也能建一个同名的管道，所以要核对对面确实是战团：进程编号和名称里的一致，程序名是 WSE2 的
+std::wstring folder_of(std::wstring path, int levels) {
+    for (; levels > 0; --levels) path.resize(path.find_last_of(L'\\') == std::wstring::npos ? 0 : path.find_last_of(L'\\'));
+    return path;
+}
+
+// 别的程序也能建一个类似的管道，所以要核对对面确实是战团：进程编号和名称里的一致，而且就是这个程序所在的那份游戏。
+// 这个程序在 <游戏>\plugins\bridge\ 里
 bool is_game(HANDLE pipe, const wchar_t* number) {
     ULONG id = 0;
     if (!GetNamedPipeServerProcessId(pipe, &id) || std::to_wstring(id) != number) return false;
@@ -26,8 +32,11 @@ bool is_game(HANDLE pipe, const wchar_t* number) {
     const bool known = process && QueryFullProcessImageNameW(process, 0, path, &length);
     if (process) CloseHandle(process);
     if (!known) return false;
-    const std::wstring file(path, length);
-    return _wcsnicmp(file.c_str() + file.find_last_of(L'\\') + 1, L"mb_warband_wse2", 15) == 0;
+    const std::wstring game(path, length);
+    wchar_t own[MAX_PATH];
+    const std::wstring self(own, GetModuleFileNameW(nullptr, own, MAX_PATH));
+    const std::wstring home = folder_of(self, 3);
+    return !home.empty() && _wcsicmp(folder_of(game, 1).c_str(), home.c_str()) == 0 && _wcsnicmp(game.c_str() + home.size() + 1, L"mb_warband_wse2", 15) == 0;
 }
 
 HANDLE connect_to_game() {

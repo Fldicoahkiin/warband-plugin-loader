@@ -17,6 +17,7 @@
 #include <mutex>
 #include <string>
 #include <thread>
+#include <utility>
 #include <vector>
 
 #include "../loader/imports.h"
@@ -60,16 +61,17 @@ bool finish(HANDLE pipe, OVERLAPPED& work, BOOL started, DWORD& bytes, DWORD tim
     return GetOverlappedResult(pipe, &work, &bytes, FALSE) != 0;
 }
 
+// 只有启动游戏的账户、管理员和系统能连接
+SECURITY_ATTRIBUTES access{sizeof access, nullptr, FALSE};
+
 // 每个线程照看一个连接，断开后等下一个
-void serve() {
+void serve(HANDLE first) {
     static int last_client = 0;
-    // 只有启动游戏的账户、管理员和系统能连接
-    SECURITY_ATTRIBUTES access{sizeof access, nullptr, FALSE};
-    if (!ConvertStringSecurityDescriptorToSecurityDescriptorA("D:P(A;;GA;;;OW)(A;;GA;;;BA)(A;;GA;;;SY)", SDDL_REVISION_1, &access.lpSecurityDescriptor, nullptr)) return;
     OVERLAPPED work{};
     work.hEvent = CreateEventW(nullptr, TRUE, FALSE, nullptr);
     while (listening) {
-        HANDLE pipe = CreateNamedPipeA(pipe_name.c_str(), PIPE_ACCESS_DUPLEX | FILE_FLAG_OVERLAPPED, PIPE_TYPE_BYTE | PIPE_READMODE_BYTE | PIPE_WAIT | PIPE_REJECT_REMOTE_CLIENTS, kClients, 1 << 16, 1 << 16, 0, &access);
+        HANDLE pipe = std::exchange(first, INVALID_HANDLE_VALUE);
+        if (pipe == INVALID_HANDLE_VALUE) pipe = CreateNamedPipeA(pipe_name.c_str(), PIPE_ACCESS_DUPLEX | FILE_FLAG_OVERLAPPED, PIPE_TYPE_BYTE | PIPE_READMODE_BYTE | PIPE_WAIT | PIPE_REJECT_REMOTE_CLIENTS, kClients, 1 << 16, 1 << 16, 0, &access);
         if (pipe == INVALID_HANDLE_VALUE) break;
         DWORD bytes = 0;
         ResetEvent(work.hEvent);
@@ -108,16 +110,23 @@ void serve() {
         CloseHandle(pipe);
     }
     CloseHandle(work.hEvent);
-    LocalFree(access.lpSecurityDescriptor);
 }
 
-// open()，返回管道的名称
+// open()，返回管道的名称，建不了时什么也不返回
 int __cdecl open_pipe(lua_State* L) {
     if (!stopping) stopping = CreateEventW(nullptr, TRUE, FALSE, nullptr);
     if (pipe_name.empty()) pipe_name = "\\\\.\\pipe\\warband-bridge-" + std::to_string(GetCurrentProcessId());
     if (!listening.exchange(true)) {
         ResetEvent(stopping);
-        for (int i = 0; i < kClients; ++i) std::thread(serve).detach();
+        if (!access.lpSecurityDescriptor) ConvertStringSecurityDescriptorToSecurityDescriptorA("D:P(A;;GA;;;OW)(A;;GA;;;BA)(A;;GA;;;SY)", SDDL_REVISION_1, &access.lpSecurityDescriptor, nullptr);
+        // 第一个由主线程建，别的程序已经占了这个名字时就不监听
+        HANDLE first = !access.lpSecurityDescriptor ? INVALID_HANDLE_VALUE
+                                                    : CreateNamedPipeA(pipe_name.c_str(), PIPE_ACCESS_DUPLEX | FILE_FLAG_OVERLAPPED | FILE_FLAG_FIRST_PIPE_INSTANCE, PIPE_TYPE_BYTE | PIPE_READMODE_BYTE | PIPE_WAIT | PIPE_REJECT_REMOTE_CLIENTS, kClients, 1 << 16, 1 << 16, 0, &access);
+        if (first == INVALID_HANDLE_VALUE) {
+            listening = false;
+            return 0;
+        }
+        for (int i = 0; i < kClients; ++i) std::thread(serve, i ? INVALID_HANDLE_VALUE : first).detach();
     }
     lua.pushstring(L, pipe_name.c_str());
     return 1;
@@ -376,9 +385,11 @@ using Mission = void(__fastcall*)(void* self, float seconds, bool flag);
 Mission mission_original = nullptr;
 void __fastcall mission(void* self, float seconds, bool flag) { mission_original(self, frozen ? 0.f : seconds, flag); }
 #else
-using Mission = void(__fastcall*)(void* self, int, float seconds, bool flag);
+// 32 位的程序整体优化过，小数参数放在 xmm1 里。__vectorcall 依次使用 ecx、edx 和 xmm0、xmm1，多写的两个
+// 参数用来占位
+using Mission = void(__vectorcall*)(void* self, int, float, float seconds, bool flag);
 Mission mission_original = nullptr;
-void __fastcall mission(void* self, int, float seconds, bool flag) { mission_original(self, 0, frozen ? 0.f : seconds, flag); }
+void __vectorcall mission(void* self, int, float, float seconds, bool flag) { mission_original(self, 0, 0.f, frozen ? 0.f : seconds, flag); }
 #endif
 // freeze(是否停住)
 int __cdecl freeze(lua_State* L) {
@@ -398,10 +409,10 @@ Frame frame_original = nullptr;
 void __fastcall frame(void* self, float seconds) {
     frame_original(self, seconds);
 #else
-using Frame = void(__fastcall*)(void* self, int, float seconds);
+using Frame = void(__vectorcall*)(void* self, int, float, float seconds);
 Frame frame_original = nullptr;
-void __fastcall frame(void* self, int, float seconds) {
-    frame_original(self, 0, seconds);
+void __vectorcall frame(void* self, int, float, float seconds) {
+    frame_original(self, 0, 0.f, seconds);
 #endif
     if (state && callback) {
         const int top = lua.gettop(state);
@@ -427,20 +438,25 @@ int __cdecl on_frame(lua_State* L) {
     return 0;
 }
 
-// close()，断开所有连接，松开所有按键
+// release()，松开所有按键，把鼠标还给玩家
+int __cdecl release_all(lua_State*) {
+    for (std::size_t i = 0; i < held.size(); ++i) {
+        if (held[i]) post_key(int(i), false);
+    }
+    held.fill(false);
+    pointing = false;
+    return 0;
+}
+
+// close()，断开所有连接
 int __cdecl close_pipe(lua_State* L) {
     if (listening.exchange(false)) SetEvent(stopping);
     {
         std::lock_guard guard(lock);
         incoming.clear();
     }
-    for (std::size_t i = 0; i < held.size(); ++i) {
-        if (held[i]) post_key(int(i), false);
-    }
-    held.fill(false);
-    pointing = frozen = false;
-    lua.settop(L, 0);
-    return 0;
+    frozen = false;
+    return release_all(L);
 }
 
 const char* install(const PluginHost* host) {
@@ -500,7 +516,7 @@ extern "C" __declspec(dllexport) const char* plugin_open(const PluginHost* host,
     held.fill(false);
     pointing = frozen = false;
     constexpr struct { const char* name; int(__cdecl* function)(lua_State*); } kFunctions[] = {
-        {"open", open_pipe}, {"close", close_pipe}, {"receive", receive}, {"send", send}, {"widgets", widgets}, {"screen", screen}, {"hold", hold}, {"type", type_text}, {"point", point}, {"turn", turn}, {"cursor", cursor}, {"on_frame", on_frame}, {"freeze", freeze}, {"player_acted", player_acted},
+        {"open", open_pipe}, {"close", close_pipe}, {"release", release_all}, {"receive", receive}, {"send", send}, {"widgets", widgets}, {"screen", screen}, {"hold", hold}, {"type", type_text}, {"point", point}, {"turn", turn}, {"cursor", cursor}, {"on_frame", on_frame}, {"freeze", freeze}, {"player_acted", player_acted},
     };
     lua.createtable(L, 0, int(std::size(kFunctions)));
     for (const auto& entry : kFunctions) {
