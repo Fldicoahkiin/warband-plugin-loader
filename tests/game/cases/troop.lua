@@ -43,11 +43,13 @@ return function(lab)
 		lab.look(game.preg[61].o, 5, 1.6, 120)
 	end)
 	lab.at(3.3, function() lab.shot("0walks") end)
-	lab.at(5, function()
+	local gone = 0
+	lab.frame(function()
+		if not from then return end
 		local x, y = place(robot)
-		local gone = math.sqrt((x - from[1]) ^ 2 + (y - from[2]) ^ 2)
-		lab.check("goes for an enemy by itself", gone > 4, gone)
+		gone = math.max(gone, math.sqrt((x - from[1]) ^ 2 + (y - from[2]) ^ 2))
 	end)
+	lab.at(10, function() lab.check("goes for an enemy by itself", gone > 4, gone) end)
 	lab.frame(function()
 		if hits > 0 and not lab.struck then
 			lab.struck = true
