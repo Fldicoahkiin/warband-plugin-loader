@@ -13,6 +13,8 @@ local rig = rigs.attach(game.reg[0], "fox")
 rig:play("fox_walk")
 ```
 
+![竞技场里一百只会跑的狐狸，每只都是场景物件](images/crowd.jpg)
+
 模型和动作用 [creatures](creatures.md) 的说明文件，同一次导入的内容两边都能用。
 
 | 函数 | 作用 |

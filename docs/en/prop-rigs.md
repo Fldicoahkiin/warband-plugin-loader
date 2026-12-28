@@ -13,6 +13,8 @@ local rig = rigs.attach(game.reg[0], "fox")
 rig:play("fox_walk")
 ```
 
+![A hundred running foxes in an arena, each one a scene prop](../images/crowd.jpg)
+
 Models and actions come from the [creatures](creatures.md) cards, so one import serves both.
 
 | Function | What it does |

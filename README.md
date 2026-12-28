@@ -4,7 +4,7 @@
 
 《骑马与砍杀：战团》[WSE2](https://www.wse2.com) 的插件系统。插件放进游戏的 `plugins` 文件夹，装一次，所有模组都能用，几个插件改同一处也能同时生效。
 
-![外来骨架的狐狸、机器人和士兵在战团里](docs/images/creatures.jpg)
+![战团竞技场里的机器人、狐狸和骑着狐狸的人](docs/images/creatures.jpg)
 
 上面这些模型用的都是自己的骨架，不是套在人骨架上的：狐狸有 22 根骨头，机器人有 49 根。它们由 [oh-my-openbrf](https://github.com/zhangzhao-gg/openbrf_studio) 从 GLB、FBX 直接导入，由这里的插件驱动。
 

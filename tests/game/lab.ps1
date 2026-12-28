@@ -57,6 +57,7 @@ try {
     if (Test-Path $before) { Copy-Item $before "$lua\map.lua" -Force } else { [IO.File]::WriteAllText("$lua\map.lua", '') }
     # 与玩家的安装方式相同：加载器和插件放在游戏根目录，模组里只有一行
     $repo = Resolve-Path "$PSScriptRoot\..\.."
+    Copy-Item "$repo\docs\tutorial.md" "$lua\tutorial.md" -Force
     robocopy "$repo\plugins" "$GameDir\plugins" /E /NFL /NDL /NJH /NJS | Out-Null
     robocopy "$PSScriptRoot\plugins" "$GameDir\plugins" /E /NFL /NDL /NJH /NJS | Out-Null
     robocopy "$repo\examples" "$GameDir\plugins" /E /NFL /NDL /NJH /NJS | Out-Null

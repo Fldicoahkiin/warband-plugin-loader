@@ -53,7 +53,7 @@ openbrf-studio --module "$MOD" --game "$GAME" --json import Fox.glb --name fox -
 <a id="step-3"></a>
 ## 3. 检查导入结果
 
-预览页写着每段动画的情况，主要看两项：
+对话框下半部分写着每段动画的情况，改了设置立刻重新检查。主要看两项：
 
 - **皮肤误差**：战团的骨头只能转动，不能伸缩和平移。原动画里用到伸缩的部分会有误差，这里写着最多差几厘米。狐狸是 0。
 - **朝向**：模型要面朝前方。提示还要转多少度时，把那个数填进「转动角度」。
@@ -93,13 +93,12 @@ openbrf-studio --module "$MOD" --game "$GAME" --json import Fox.glb --name fox -
   "race": true,
   "mount": "itm_saddle_horse",
   "actions": [
-    {"name": "fox_stand", "clip": "Survey"},
+    {"name": "fox_survey", "clip": "Survey"},
     {"name": "fox_walk", "clip": "Walk"},
     {"name": "fox_run", "clip": "Run"},
     {"name": "fox_bite", "clip": "Survey", "start": 10, "end": 30, "seconds": 0.6,
      "events": [{"name": "bite", "frame": 20}]}
-  ],
-  "uses": {"stand": "fox_stand", "walk": "fox_walk", "run": "fox_run", "attack": "fox_bite"}
+  ]
 }
 ```
 

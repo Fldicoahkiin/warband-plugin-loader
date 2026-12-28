@@ -53,10 +53,10 @@ Every file is backed up before it is written, and one "Undo asset change…" res
 <a id="step-3"></a>
 ## 3. Check the result
 
-The preview page describes each animation. Look at two things:
+The lower part of the dialog describes each animation and is checked again whenever you change a setting. Look at two things:
 
 - **Skin error**: bones in Warband can only rotate. They cannot stretch or move. Where the original animation uses stretching, there is some error, and this shows the largest difference in centimetres. For the fox it is 0.
-- **Facing**: the model has to face forward. If the page says how many more degrees to turn, enter that number under "Turn".
+- **Facing**: the model has to face forward. If the dialog says how many more degrees to turn, enter that number under "Turn".
 
 After saving, the new model is shown. Click "Actions" to play them, and press B to show the skeleton.
 
@@ -93,13 +93,12 @@ You can also write this in a settings file, so it is applied again the next time
   "race": true,
   "mount": "itm_saddle_horse",
   "actions": [
-    {"name": "fox_stand", "clip": "Survey"},
+    {"name": "fox_survey", "clip": "Survey"},
     {"name": "fox_walk", "clip": "Walk"},
     {"name": "fox_run", "clip": "Run"},
     {"name": "fox_bite", "clip": "Survey", "start": 10, "end": 30, "seconds": 0.6,
      "events": [{"name": "bite", "frame": 20}]}
-  ],
-  "uses": {"stand": "fox_stand", "walk": "fox_walk", "run": "fox_run", "attack": "fox_bite"}
+  ]
 }
 ```
 

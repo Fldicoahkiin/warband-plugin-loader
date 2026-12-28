@@ -39,31 +39,38 @@ return function(lab)
 		local under = ground(at.x - lab.origin.x + math.sin(a) * distance, at.y - lab.origin.y + math.cos(a) * distance).o.z
 		if lab.camera.o.z < under + 0.6 then lab.look(at, distance, under + height - at.z, angle) end
 	end
-	local robot, fox
+	-- 三个一起朝镜头跑：持剑的机器人、狐狸、骑狐狸的人
+	local robot, fox, rider
 	lab.at(1, function()
-		robot = spawn("robot", 0, 9, 180)
-		fox = spawn("fox", 1.7, 9.3, 200)
+		robot = spawn("robot", -1.6, 8, 180)
+		fox = spawn("fox", 0, 7, 180)
 		game.agent_equip_item(robot, items.itm_sword_medieval_c)
 		game.agent_set_wielded_item(robot, items.itm_sword_medieval_c)
+		game.troop_clear_inventory(5)
+		game.troop_add_item(5, items.itm_fox, 0)
+		game.troop_add_item(5, items.itm_leather_jerkin, 0)
+		game.troop_add_item(5, items.itm_leather_boots, 0)
+		game.troop_equip_items(5)
+		rider = spawn(nil, 2, 8.6, 180)
 	end)
-	lab.at(2.5, function() frame(0.8, 9, 4.2, 1.5, 190) end)
-	lab.at(3, function() lab.shot("0pair") end)
-	lab.at(3.2, function()
-		creatures.play(fox, "fox_walk")
-		creatures.play(robot, "robot_walking")
+	lab.at(1.5, function()
+		creatures.play(fox, "fox_run")
+		creatures.play(robot, "robot_running")
+		creatures.play(game.agent_get_horse(0, rider), "fox_run")
 	end)
-	lab.at(3.6, function() lab.shot("1walk") end)
-	lab.at(3.8, function() creatures.strike(robot, { action = "robot_punch", bones = { "Palm2.R" }, damage = 0 }) end)
-	lab.at(4.1, function() lab.shot("2punch") end)
-	lab.at(5, function()
-		spawn(nil, 8, 9, 90)
-		game.preg[62] = ground(8, 10.5)
-		game.set_spawn_position(62)
-		game.spawn_horse(items.itm_fox, 0)
-		creatures.play(game.reg[0], "fox_walk")
-		frame(8, 10.5, 4, 1.5, 120)
+	for i, angle in ipairs({ 170, 200, 145 }) do
+		lab.at(1.6 + i * 0.6, function() frame(0.2, 7.8, 4.6, 1.3, angle) end)
+		lab.at(1.9 + i * 0.6, function() lab.shot("0run" .. i) end)
+	end
+	-- 单独一只狐狸，教程用
+	lab.at(4.2, function()
+		creatures.rest(fox)
+		frame(0, 7, 3, 1, 150)
 	end)
-	lab.at(6, function() lab.shot("3mount") end)
+	lab.at(5, function() lab.shot("1fox") end)
+	lab.at(5.2, function() creatures.strike(robot, { action = "robot_punch", bones = {}, damage = 0 }) end)
+	lab.at(5.3, function() frame(-1.6, 8, 3.2, 1.2, 160) end)
+	lab.at(5.55, function() lab.shot("2punch") end)
 	lab.at(6.5, function()
 		local kind = 0
 		for line in io.lines("../scene_props.txt") do

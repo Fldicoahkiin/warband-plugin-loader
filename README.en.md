@@ -4,7 +4,7 @@
 
 A plugin system for *Mount & Blade: Warband* with [WSE2](https://www.wse2.com). Plugins go into the game's `plugins` folder once and work in every module, and several plugins can change the same thing at the same time.
 
-![A fox, a robot and a soldier with skeletons of their own in Warband](docs/images/creatures.jpg)
+![A robot, a fox and a man riding a fox in a Warband arena](docs/images/creatures.jpg)
 
 These models use their own skeletons instead of the human one: the fox has 22 bones, the robot 49. They were imported straight from GLB and FBX files with [oh-my-openbrf](https://github.com/zhangzhao-gg/openbrf_studio) and are driven by the plugins here.
 
