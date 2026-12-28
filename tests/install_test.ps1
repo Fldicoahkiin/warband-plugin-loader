@@ -66,9 +66,9 @@ try {
     # 解压在带方括号的文件夹里，和直接解压在游戏文件夹里
     $odd = Join-Path $game '[new] loader'
     New-Item -ItemType Directory $odd | Out-Null
-    foreach ($name in 'loader', 'plugins', 'tools') { Copy-Item "$root\$name" -Destination $odd.Replace('[', '`[').Replace(']', '`]') -Recurse }
+    foreach ($name in 'loader', 'plugins', 'tools') { Copy-Item -LiteralPath "$root\$name" -Destination $odd -Recurse }
     Remove-Item -LiteralPath "$game\plugins\creatures" -Recurse -Force
-    & "$odd\tools\install.ps1" -GameDir $game 6>$null
+    powershell -NoProfile -ExecutionPolicy Bypass -File "$odd\tools\install.ps1" -GameDir $game | Out-Null
     Check (Test-Path "$game\plugins\creatures\plugin.lua") 'brackets in the folder name of the package do no harm'
     Remove-Item -LiteralPath $odd -Recurse -Force
     New-Item -ItemType Directory "$game\tools" | Out-Null

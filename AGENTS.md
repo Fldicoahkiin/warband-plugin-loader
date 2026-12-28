@@ -31,5 +31,5 @@ A plugin system for Mount & Blade: Warband with WSE2. A Lua loader that lets sev
 - Files written by oh-my-openbrf (`lua/creatures/*.lua`, `lua/machines/*.lua`) carry `format`. Keep reading old formats.
 - Public Lua functions and `PluginHost` members are only added, never changed in meaning.
 - PowerShell scripts are UTF-8 with a BOM; Windows PowerShell 5 misreads Chinese text without it.
-- Never commit files of the game, WSE2 or other modules, or models whose licence forbids redistribution.
+- Never commit files of the game, WSE2 or other modules, or models whose licence forbids redistribution. `tools/header_operations.py` is a plain list of names and numbers.
 - `README.md` and `README.en.md` say the same thing, as do the pages under `docs/` and `docs/en/`; change both.
