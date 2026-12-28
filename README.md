@@ -17,13 +17,15 @@ The import is in [pull request 10](https://github.com/zhangzhao-gg/openbrf_studi
 - **Data that follows your saves without touching them.** Remove a plugin and old saves still load.
 - **English and Chinese**, picked from the language of the game.
 
-Four plugins are included:
+Six plugins are included:
 
 | Plugin | What it does |
 |---|---|
 | [creatures](docs/creatures.md) | Monsters, animals and mounts with skeletons of their own: own actions, attacks, events, paired animations, facial shapes |
 | [machines](docs/machines.md) | Tanks, catapults, gates: every part collides and follows the imported animation |
 | [prop_rigs](docs/prop-rigs.md) | Gives ordinary scene props an animated skeleton without using up an agent |
+| [bridge](docs/ai.md) | Lets AI programs see and play the game over MCP, to test modules automatically. Off until you allow it |
+| [engine](docs/ai.md#engine) | Calls any engine function and reads any engine structure by name. For developers, off by default |
 | [limits](docs/limits.md) | Raises limits of the engine: skeletons with up to 255 bones instead of 64 |
 
 ## Install
@@ -41,6 +43,7 @@ Needs WSE2 1.1.5.7 or later, 64-bit or 32-bit. See the [install page](docs/insta
 | Turn a GLB or FBX model into a monster or mount that fights | [Tutorial](docs/tutorial.md) | no code |
 | Write a plugin | Copy [examples/kill_counter](examples/kill_counter), read [Write a plugin](docs/writing-plugins.md) | Lua |
 | Make a companion that follows and bites | [examples/fox_friend](examples/fox_friend) | Lua |
+| Let an AI play or test your module | [AI](docs/ai.md) | an MCP client |
 | Do what Lua cannot | [DLL plugins](docs/dll-plugins.md) | C++ |
 | Change the loader | [Development](docs/development.md) | Lua, C++ |
 | Help, but not sure how | [Starter tasks](CONTRIBUTING.md#starter-tasks) | |

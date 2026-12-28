@@ -8,21 +8,46 @@
 #include <array>
 #include <atomic>
 #include <cstdio>
+#include <iterator>
 #include <string>
 #include <thread>
 
 namespace {
 
-std::wstring running_game() {
+constexpr wchar_t kPrefix[] = L"warband-bridge-";
+
+// 别的程序也能建一个同名的管道，所以要核对对面确实是战团：进程编号和名称里的一致，程序名是 WSE2 的
+bool is_game(HANDLE pipe, const wchar_t* number) {
+    ULONG id = 0;
+    if (!GetNamedPipeServerProcessId(pipe, &id) || std::to_wstring(id) != number) return false;
+    HANDLE process = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, FALSE, id);
+    wchar_t path[MAX_PATH];
+    DWORD length = MAX_PATH;
+    const bool known = process && QueryFullProcessImageNameW(process, 0, path, &length);
+    if (process) CloseHandle(process);
+    if (!known) return false;
+    const std::wstring file(path, length);
+    return _wcsnicmp(file.c_str() + file.find_last_of(L'\\') + 1, L"mb_warband_wse2", 15) == 0;
+}
+
+HANDLE connect_to_game() {
     WIN32_FIND_DATAW found;
     HANDLE search = FindFirstFileW(L"\\\\.\\pipe\\*", &found);
-    std::wstring name;
-    if (search == INVALID_HANDLE_VALUE) return name;
+    HANDLE pipe = INVALID_HANDLE_VALUE;
+    if (search == INVALID_HANDLE_VALUE) return pipe;
     do {
-        if (wcsncmp(found.cFileName, L"warband-bridge-", 15) == 0) name = std::wstring(L"\\\\.\\pipe\\") + found.cFileName;
-    } while (name.empty() && FindNextFileW(search, &found));
+        constexpr std::size_t kLength = std::size(kPrefix) - 1;
+        if (wcsncmp(found.cFileName, kPrefix, kLength) != 0) continue;
+        const std::wstring name = std::wstring(L"\\\\.\\pipe\\") + found.cFileName;
+        // 对面只能知道是谁连接的，不能借用这个身份
+        pipe = CreateFileW(name.c_str(), GENERIC_READ | GENERIC_WRITE, 0, nullptr, OPEN_EXISTING, FILE_FLAG_OVERLAPPED | SECURITY_SQOS_PRESENT | SECURITY_IDENTIFICATION, nullptr);
+        if (pipe != INVALID_HANDLE_VALUE && !is_game(pipe, found.cFileName + kLength)) {
+            CloseHandle(pipe);
+            pipe = INVALID_HANDLE_VALUE;
+        }
+    } while (pipe == INVALID_HANDLE_VALUE && FindNextFileW(search, &found));
     FindClose(search);
-    return name;
+    return pipe;
 }
 
 bool finish(HANDLE file, OVERLAPPED& work, BOOL started, DWORD& bytes) {
@@ -47,8 +72,7 @@ int main() {
     HANDLE pipe = INVALID_HANDLE_VALUE;
     for (int i = 0; i < 480 && pipe == INVALID_HANDLE_VALUE; ++i) {
         if (i) Sleep(250);
-        const std::wstring name = running_game();
-        if (!name.empty()) pipe = CreateFileW(name.c_str(), GENERIC_READ | GENERIC_WRITE, 0, nullptr, OPEN_EXISTING, FILE_FLAG_OVERLAPPED, nullptr);
+        pipe = connect_to_game();
     }
     if (pipe == INVALID_HANDLE_VALUE) {
         std::fputs("No running game with the bridge plugin was found. Start Warband and turn on “Let AI programs connect” in the F10 menu.\n", stderr);

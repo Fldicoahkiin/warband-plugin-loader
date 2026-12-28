@@ -8,6 +8,7 @@ A plugin system for Mount & Blade: Warband with WSE2. A Lua loader that lets sev
 |---|---|
 | Writing a plugin: manifest, settings, save data, hooks | [docs/writing-plugins.md](docs/writing-plugins.md) |
 | Imported creatures, machines, animated props | [docs/creatures.md](docs/creatures.md), [docs/machines.md](docs/machines.md), [docs/prop-rigs.md](docs/prop-rigs.md) |
+| MCP tools for AI clients, calling the engine by name | [docs/ai.md](docs/ai.md) |
 | DLL plugins and looking up engine symbols | [docs/dll-plugins.md](docs/dll-plugins.md) |
 | What the engine does, with the test that shows it | [docs/engine.md](docs/engine.md) |
 | Layout, tests, new WSE2 versions, releasing | [docs/development.md](docs/development.md) |

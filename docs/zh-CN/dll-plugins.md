@@ -84,7 +84,7 @@ const char* why = host->hook(host->symbol("rglRenderMesh::setMesh"), reinterpret
 - 成功返回 `nullptr`，否则返回可以直接交给玩家看的说明。开头的指令不能安全搬走的函数会被拒绝，引擎保持不变。
 - 每个函数只换一次：游戏重新加载 Lua 时会再次调用 `plugin_open`。
 - 32 位的成员函数用 `ecx` 传 `this`。写成 `__fastcall`，在 `self` 后面多加一个 `int`，做法见 [limits.cpp](../../native/limits/limits.cpp)。
-- `host->version` 是 2 以上时才有 `hook`。
+- `host->version` 是 2 以上时才有 `hook`，3 以上时才有列出函数和成员的 `find`、`members`。
 
 <a id="early"></a>
 ## 在载入资源以前开始

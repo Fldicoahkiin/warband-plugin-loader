@@ -63,6 +63,8 @@ const PluginHost host = {
     [](const char* type) { return with_symbols() ? symbols::size(type) : -1; },
     [](const char* name) { return reinterpret_cast<void*>(GetProcAddress(lua_library, name)); },
     hooks::add,
+    [](const char* text, symbols::EachSymbol each, void* context) { return with_symbols() ? symbols::find(text, each, context) : 0; },
+    [](const char* type, symbols::EachMember each, void* context) { return with_symbols() ? symbols::members(type, each, context) : 0; },
 };
 
 // 插件只能从 plugins/<id>/ 里载入，id 不能带路径

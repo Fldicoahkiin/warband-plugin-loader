@@ -8,7 +8,7 @@ $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
 $version = [regex]::Match([IO.File]::ReadAllText("$root\CMakeLists.txt"), 'VERSION (\d+\.\d+)\.\d+ LANGUAGES').Groups[1].Value
 if (-not [IO.File]::ReadAllText("$root\loader\init.lua").Contains("local VERSION = `"$version`"")) { throw "CMakeLists.txt 和 loader\init.lua 的版本不同。" }
-$built = @(foreach ($arch in 'x64', 'x86') { "dll\$arch\winhttp.dll"; "plugins\bridge\bridge_$arch.dll"; "plugins\limits\limits_$arch.dll"; "plugins\prop_rigs\prop_rigs_$arch.dll" })
+$built = @(foreach ($arch in 'x64', 'x86') { "dll\$arch\winhttp.dll"; "plugins\bridge\bridge_$arch.dll"; "plugins\engine\engine_$arch.dll"; "plugins\limits\limits_$arch.dll"; "plugins\prop_rigs\prop_rigs_$arch.dll" })
 foreach ($file in $built) { if (-not (Test-Path "$root\$file")) { throw "没有 $file，先构建两种架构。" } }
 $name = "warband-plugin-loader-$version"
 $stage = Join-Path ([IO.Path]::GetTempPath()) ([guid]::NewGuid().ToString('n'))

@@ -9,7 +9,12 @@ return {
 	settings = {
 		connect = {
 			name = { zh = "允许 AI 程序连接", en = "Let AI programs connect" },
-			description = { zh = "连接的程序能控制游戏，也能运行 Lua。只接受这台电脑上的程序。", en = "Programs that connect can control the game and run Lua. Only programs on this computer are accepted." },
+			description = { zh = "连接的程序能看见并控制游戏。只接受这台电脑上、你的账户运行的程序。", en = "Programs that connect can see and control the game. Only programs of your account on this computer are accepted." },
+			default = false,
+		},
+		lua = {
+			name = { zh = "允许 AI 运行 Lua", en = "Let the AI run Lua" },
+			description = { zh = "多给 AI 一个工具，在游戏里运行它写的 Lua。只在你信任它看到的内容时打开。改完重新加载插件。", en = "Gives the AI one more tool that runs Lua it wrote inside the game. Only for content you trust. Reload the plugin after changing it." },
 			default = false,
 		},
 		wait = {

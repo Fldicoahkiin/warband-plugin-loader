@@ -5,7 +5,11 @@
 //   4. 每一帧调用一次 Lua，主菜单、对话、存档界面里也不停；AI 思考时让场景停住
 #include <windows.h>
 
+#include <sddl.h>
+
+#include <algorithm>
 #include <array>
+#include <atomic>
 #include <cstdint>
 #include <cstring>
 #include <deque>
@@ -33,7 +37,7 @@ T& at(void* object, int offset) {
 // ---------------------------------------------------------------- 管道
 
 constexpr int kClients = 4;
-constexpr std::size_t kLongestLine = 4 << 20;
+constexpr std::size_t kLongestLine = 4 << 20, kMostLines = 256;
 struct Line {
     int client;
     std::string text;
@@ -42,10 +46,13 @@ std::mutex lock;
 std::deque<Line> incoming;
 std::map<int, HANDLE> clients;
 std::string pipe_name;
+std::atomic<bool> listening = false;
+HANDLE stopping = nullptr;  // 关掉开关时让所有线程停下
 
 bool finish(HANDLE pipe, OVERLAPPED& work, BOOL started, DWORD& bytes, DWORD timeout) {
     if (!started && GetLastError() != ERROR_IO_PENDING) return false;
-    if (WaitForSingleObject(work.hEvent, timeout) != WAIT_OBJECT_0) {
+    const HANDLE events[] = {work.hEvent, stopping};
+    if (WaitForMultipleObjects(2, events, FALSE, timeout) != WAIT_OBJECT_0) {
         CancelIoEx(pipe, &work);
         GetOverlappedResult(pipe, &work, &bytes, TRUE);
         return false;
@@ -56,11 +63,14 @@ bool finish(HANDLE pipe, OVERLAPPED& work, BOOL started, DWORD& bytes, DWORD tim
 // 每个线程照看一个连接，断开后等下一个
 void serve() {
     static int last_client = 0;
+    // 只有启动游戏的账户、管理员和系统能连接
+    SECURITY_ATTRIBUTES access{sizeof access, nullptr, FALSE};
+    if (!ConvertStringSecurityDescriptorToSecurityDescriptorA("D:P(A;;GA;;;OW)(A;;GA;;;BA)(A;;GA;;;SY)", SDDL_REVISION_1, &access.lpSecurityDescriptor, nullptr)) return;
     OVERLAPPED work{};
     work.hEvent = CreateEventW(nullptr, TRUE, FALSE, nullptr);
-    for (;;) {
-        HANDLE pipe = CreateNamedPipeA(pipe_name.c_str(), PIPE_ACCESS_DUPLEX | FILE_FLAG_OVERLAPPED, PIPE_TYPE_BYTE | PIPE_READMODE_BYTE | PIPE_WAIT | PIPE_REJECT_REMOTE_CLIENTS, kClients, 1 << 16, 1 << 16, 0, nullptr);
-        if (pipe == INVALID_HANDLE_VALUE) return;
+    while (listening) {
+        HANDLE pipe = CreateNamedPipeA(pipe_name.c_str(), PIPE_ACCESS_DUPLEX | FILE_FLAG_OVERLAPPED, PIPE_TYPE_BYTE | PIPE_READMODE_BYTE | PIPE_WAIT | PIPE_REJECT_REMOTE_CLIENTS, kClients, 1 << 16, 1 << 16, 0, &access);
+        if (pipe == INVALID_HANDLE_VALUE) break;
         DWORD bytes = 0;
         ResetEvent(work.hEvent);
         BOOL connected = ConnectNamedPipe(pipe, &work);
@@ -82,7 +92,7 @@ void serve() {
             std::size_t from = 0, end;
             std::lock_guard guard(lock);
             while ((end = buffer.find('\n', from)) != std::string::npos) {
-                if (end > from) incoming.push_back({id, buffer.substr(from, end - from)});
+                if (end > from && incoming.size() < kMostLines) incoming.push_back({id, buffer.substr(from, end - from)});
                 from = end + 1;
             }
             buffer.erase(0, from);
@@ -91,16 +101,22 @@ void serve() {
         {
             std::lock_guard guard(lock);
             clients.erase(id);
+            // 没有人等回答了，还没执行的也不再执行
+            incoming.erase(std::remove_if(incoming.begin(), incoming.end(), [id](const Line& line) { return line.client == id; }), incoming.end());
         }
         DisconnectNamedPipe(pipe);
         CloseHandle(pipe);
     }
+    CloseHandle(work.hEvent);
+    LocalFree(access.lpSecurityDescriptor);
 }
 
 // open()，返回管道的名称
 int __cdecl open_pipe(lua_State* L) {
-    if (pipe_name.empty()) {
-        pipe_name = "\\\\.\\pipe\\warband-bridge-" + std::to_string(GetCurrentProcessId());
+    if (!stopping) stopping = CreateEventW(nullptr, TRUE, FALSE, nullptr);
+    if (pipe_name.empty()) pipe_name = "\\\\.\\pipe\\warband-bridge-" + std::to_string(GetCurrentProcessId());
+    if (!listening.exchange(true)) {
+        ResetEvent(stopping);
         for (int i = 0; i < kClients; ++i) std::thread(serve).detach();
     }
     lua.pushstring(L, pipe_name.c_str());
@@ -411,6 +427,22 @@ int __cdecl on_frame(lua_State* L) {
     return 0;
 }
 
+// close()，断开所有连接，松开所有按键
+int __cdecl close_pipe(lua_State* L) {
+    if (listening.exchange(false)) SetEvent(stopping);
+    {
+        std::lock_guard guard(lock);
+        incoming.clear();
+    }
+    for (std::size_t i = 0; i < held.size(); ++i) {
+        if (held[i]) post_key(int(i), false);
+    }
+    held.fill(false);
+    pointing = frozen = false;
+    lua.settop(L, 0);
+    return 0;
+}
+
 const char* install(const PluginHost* host) {
     static bool installed = false;
     if (installed) return nullptr;
@@ -468,7 +500,7 @@ extern "C" __declspec(dllexport) const char* plugin_open(const PluginHost* host,
     held.fill(false);
     pointing = frozen = false;
     constexpr struct { const char* name; int(__cdecl* function)(lua_State*); } kFunctions[] = {
-        {"open", open_pipe}, {"receive", receive}, {"send", send}, {"widgets", widgets}, {"screen", screen}, {"hold", hold}, {"type", type_text}, {"point", point}, {"turn", turn}, {"cursor", cursor}, {"on_frame", on_frame}, {"freeze", freeze}, {"player_acted", player_acted},
+        {"open", open_pipe}, {"close", close_pipe}, {"receive", receive}, {"send", send}, {"widgets", widgets}, {"screen", screen}, {"hold", hold}, {"type", type_text}, {"point", point}, {"turn", turn}, {"cursor", cursor}, {"on_frame", on_frame}, {"freeze", freeze}, {"player_acted", player_acted},
     };
     lua.createtable(L, 0, int(std::size(kFunctions)));
     for (const auto& entry : kFunctions) {

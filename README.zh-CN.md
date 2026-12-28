@@ -17,13 +17,15 @@
 - **数据跟着存档走，存档本身不改。** 去掉插件，旧存档照常能玩。
 - **中英文。** 按游戏语言自动选。
 
-自带四个插件：
+自带六个插件：
 
 | 插件 | 做什么 |
 |---|---|
 | [creatures](docs/zh-CN/creatures.md) | 外来骨架的怪物、动物和坐骑：自动换上自己的动作，攻击、事件、双人动作、表情 |
 | [machines](docs/zh-CN/machines.md) | 坦克、投石机、机关：每个零件有自己的碰撞，按导入的动画运动 |
 | [prop_rigs](docs/zh-CN/prop-rigs.md) | 给普通场景物件装上带动画的骨架，不占人物名额 |
+| [bridge](docs/zh-CN/ai.md) | 让 AI 程序通过 MCP 看见并操作游戏，用来自动测试模组。你允许以后才打开 |
+| [engine](docs/zh-CN/ai.md#engine) | 按名称调用任何引擎函数、读写任何引擎结构体。给开发者用，默认关闭 |
 | [limits](docs/zh-CN/limits.md) | 放开引擎的上限：骨架最多 255 根骨头，原来是 64 根 |
 
 ## 安装
@@ -41,6 +43,7 @@
 | 把一个 GLB、FBX 模型变成能打的怪物或坐骑 | [教程](docs/zh-CN/tutorial.md) | 不用写代码 |
 | 写插件 | 复制 [examples/kill_counter](examples/kill_counter)，看[写插件](docs/zh-CN/writing-plugins.md) | Lua |
 | 做一个会跟随、会咬人的同伴 | [examples/fox_friend](examples/fox_friend) | Lua |
+| 让 AI 玩或测试你的模组 | [AI](docs/zh-CN/ai.md) | 一个 MCP 客户端 |
 | Lua 做不到的事 | [DLL 插件](docs/zh-CN/dll-plugins.md) | C++ |
 | 改加载器 | [开发](docs/zh-CN/development.md) | Lua、C++ |
 | 帮忙但不知道做什么 | [新手小任务](CONTRIBUTING.zh-CN.md#starter-tasks) | |

@@ -23,7 +23,7 @@ target_link_options(loader PRIVATE /DELAYLOAD:dbghelp.dll /NOIMPLIB)
 set_target_properties(loader PROPERTIES OUTPUT_NAME winhttp)
 
 # DLL 插件：native/<id>/<id>.cpp 编译成 plugins/<id>/<id>_<arch>.dll
-foreach(id IN ITEMS bridge limits prop_rigs)
+foreach(id IN ITEMS bridge engine limits prop_rigs)
     add_library(${id} SHARED ${id}/${id}.cpp)
     target_include_directories(${id} PRIVATE include)
     target_link_options(${id} PRIVATE /NOIMPLIB)
@@ -33,6 +33,9 @@ foreach(id IN ITEMS bridge limits prop_rigs)
 endforeach()
 
 target_sources(bridge PRIVATE loader/imports.cpp)
+if(arch STREQUAL "x64")
+    target_sources(engine PRIVATE engine/invoke.asm)
+endif()
 
 # AI 客户端启动的转发程序，和游戏的位数无关，只编译一份
 if(arch STREQUAL "x64")

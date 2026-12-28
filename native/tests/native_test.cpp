@@ -51,6 +51,7 @@ int __cdecl busy_hook(int x) { return -before_busy(x); }
 
 void symbol_lookup() {
     std::string error;
+    bool matched = false;
     check(symbols::open(GetModuleHandleW(nullptr), error), "the program's own pdb opens");
     check(symbols::address("sample_global") == &sample_global, "a global variable is found by name");
     auto twice = reinterpret_cast<int(__thiscall*)(Sample*, int)>(symbols::address("Sample::twice"));
@@ -66,6 +67,16 @@ void symbol_lookup() {
     check(symbols::offset("Sample", "value") == int(offsetof(Sample, value)), "a member offset");
     check(symbols::offset("Sample", "number") == -1, "a member of the base class is not a member of the class itself");
     check(symbols::offset("SampleBase", "number") == 0, "a member of the base class");
+    int found = symbols::find("sample::TWICE", [](void* context, const char* name, const char* signature, void* address) {
+        const bool right = std::string(name) == "Sample::twice" && std::string(signature).find("(int)") != std::string::npos && address;
+        *static_cast<bool*>(context) = right;
+    }, &matched);
+    check(found == 1 && matched, "functions are searched by a part of the name, with their signature");
+    std::string all;
+    symbols::members("Sample", [](void* context, const char* name, const char* type, char kind, int offset, int size) {
+        *static_cast<std::string*>(context) += std::string(name) + " " + type + " " + kind + " " + std::to_string(offset) + " " + std::to_string(size) + ";";
+    }, &all);
+    check(all == "number int32 i 0 4;letter int8 i 4 1;value float64 f 8 8;", "members are listed with their types, those of the base class too");
     check(symbols::size("Sample") == int(sizeof(Sample)) && symbols::size("NoSuchType") == -1, "the size of a type");
 }
 

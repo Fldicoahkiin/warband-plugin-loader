@@ -84,7 +84,7 @@ const char* why = host->hook(host->symbol("rglRenderMesh::setMesh"), reinterpret
 - It returns `nullptr` on success, otherwise a message to pass on. It refuses functions whose beginning it cannot move safely and leaves the engine as it was.
 - Hook each function once: `plugin_open` is called again when the game reloads Lua.
 - In 32-bit, member functions take `this` in `ecx`. Write them as `__fastcall` with an extra `int` after `self`, as [limits.cpp](../native/limits/limits.cpp) does.
-- `host->version` is 2 or higher when `hook` exists.
+- `host->version` is 2 or higher when `hook` exists, 3 or higher for `find` and `members`, which list functions and structure members.
 
 <a id="early"></a>
 ## Starting before the resources load

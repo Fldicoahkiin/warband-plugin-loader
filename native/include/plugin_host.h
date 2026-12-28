@@ -38,11 +38,15 @@ struct PluginHost {
     // 成功返回 nullptr，这时 *original 是排在前面的那一个，要继续执行原来的功能就调用它。
     // 失败返回说明文字，引擎保持不变。换上以后到游戏退出都有效，每个函数只换一次。
     const char* (*hook)(void* target, void* replacement, void** original);
+    // version >= 3：列出名称里含有 text 的引擎函数和全局变量，返回个数
+    int (*find)(const char* text, void(__cdecl* each)(void* context, const char* name, const char* signature, void* address), void* context);
+    // version >= 3：列出引擎类型的成员，返回个数。kind：f 小数，i u 整数，b 布尔，p 指针，s 结构体，a 数组
+    int (*members)(const char* type, void(__cdecl* each)(void* context, const char* name, const char* type, char kind, int offset, int size), void* context);
 };
 typedef const char* (*PluginOpen)(const PluginHost*, lua_State*);
 typedef const char* (*PluginEarly)(const PluginHost*);
 }
-constexpr std::uint32_t kPluginHostVersion = 2;
+constexpr std::uint32_t kPluginHostVersion = 3;
 
 // 从 host 取出常用的 Lua 函数。用法：LuaApi lua; if (!lua.load(host)) return "...";
 struct LuaApi {
