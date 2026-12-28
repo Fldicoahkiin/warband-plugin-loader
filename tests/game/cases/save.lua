@@ -3,6 +3,11 @@ return function(lab)
 	local keeper = LOADER.apis.keeper
 	keeper.data().n = 41
 	keeper.data().n = keeper.data().n + 1
+	-- 每次存档的记号不同，读档时认得出数据是不是这一次写的
+	keeper.data().stamp = os.time()
+	local note = io.open("lab_stamp", "w")
+	note:write(tostring(keeper.data().stamp))
+	note:close()
 	lab.at(1, function()
 		game.troop_add_gold(0, 1234)
 		game.troop_add_item(0, 100, 0)
