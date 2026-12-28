@@ -35,10 +35,10 @@ claude mcp add warband -- "D:\Games\Warband\plugins\bridge\warband_mcp.exe"
 | `people`、`walk`、`fight` | 用在场景和战场。走路和挥砍由游戏里逐帧完成，AI 只下命令 |
 | `places`、`travel` | 用在大地图 |
 | `messages` | 游戏日志，包括脚本报错，以及对话里说过的话 |
-| `lua` | 在游戏里运行 Lua。打开“允许 AI 运行 Lua”以后才有 |
+| `lua` | 在游戏里运行 Lua。在 `plugins\bridge` 里新建一个空文件 `allow_lua.txt` 并重启游戏以后才有 |
 | `engine_find`、`engine_type` | 查引擎，见[下文](#engine) |
 
-请求按发出的顺序一个接一个执行。
+请求按发出的顺序一个接一个执行。AI 打不开也用不了 F10 菜单，允许它做什么只由你决定。
 
 <a id="own-tools"></a>
 ## 加自己的工具

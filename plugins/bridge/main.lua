@@ -41,6 +41,9 @@ end
 local busy, since = false, 0
 local LONGEST = 330  -- 秒。工具没有回答时不能让 AI 一直等
 local give_up
+-- 插件菜单里有允许连接这样的开关，AI 不能替玩家动它们
+local MENU_OPEN = "the player has the plugin menu open, only the player may use it"
+local function menu_open() return LOADER.menu and LOADER.menu.is_open() end
 local function call_tool(client, id, params)
 	local tool = tools[params.name]
 	if not tool then return answer(client, id, nil, { code = -32602, message = "Unknown tool: " .. tostring(params.name) }) end
@@ -55,8 +58,9 @@ local function call_tool(client, id, params)
 	for name, rule in pairs(tool.input or {}) do
 		if rule.required and args[name] == nil then return done(nil, "missing argument: " .. name) end
 	end
+	if menu_open() then return done(nil, MENU_OPEN) end
 	busy, since = true, getTime()
-	give_up = function() done(nil, "this took too long and was given up") end
+	give_up = function(reason) done(nil, reason) end
 	local ok, value, why = pcall(tool.run, args, done)
 	if not ok then done(nil, value) elseif value ~= nil or why ~= nil then done(value, why) end
 end
@@ -253,6 +257,7 @@ M.tool({
 	run = function(args, done)
 		local codes = {}
 		for name in args.keys:lower():gmatch("[^+%s]+") do codes[#codes + 1] = KEYS[name] or error("unknown key: " .. name, 0) end
+		for _, code in ipairs(codes) do if LOADER.menu and code == LOADER.menu.key then return nil, "this key opens the plugin menu, only the player may use it" end end
 		local finish = getTime() + math.min(args.seconds or 0.1, 20) * 1000
 		for _, code in ipairs(codes) do native.hold(code, true) end
 		local frames = 0
@@ -382,7 +387,10 @@ for _, name in ipairs({ "math", "string", "table", "bit" }) do
 end
 safe.string.dump = nil
 safe.game, safe.engine = game, LOADER.apis.engine
-if plugin.settings.lua then M.tool({
+-- 要玩家自己放一个文件才有这个工具。文件在 Lua 写不到、AI 也点不到的地方
+local consent = io.open(plugin.folder .. "allow_lua.txt", "r")
+if consent then consent:close() end
+if consent then M.tool({
 	name = "lua",
 	description = "Run Lua inside the game and get the value it returns. game.<operation>(...) calls any operation of the module system, for example game.troop_get_slot, and game.const holds the constants.",
 	input = { code = { type = "string", required = true, description = "Statements; use return to get something back" } },
@@ -458,10 +466,11 @@ local function connect()
 			end
 		end)
 		if not ok then plugin.log("%s", tostring(why)) end
-		if busy and getTime() - since > LONGEST * 1000 then
+		local reason = busy and (menu_open() and MENU_OPEN or getTime() - since > LONGEST * 1000 and "this took too long and was given up")
+		if reason then
 			jobs = {}
 			native.release()
-			give_up()
+			give_up(reason)
 		end
 		if native.player_acted() then playing = false end
 		native.freeze(playing and plugin.settings.wait and not busy and #jobs == 0)

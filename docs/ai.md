@@ -35,10 +35,10 @@ Start the game before the client uses it. The game can stay in the background: c
 | `people`, `walk`, `fight` | In scenes and battles. Walking and striking are done frame by frame in the game, the AI only gives the order |
 | `places`, `travel` | On the world map |
 | `messages` | The log of the game with script errors, and what was said in conversations |
-| `lua` | Runs Lua in the game. Off until you turn on “Let the AI run Lua” |
+| `lua` | Runs Lua in the game. Only there when you create an empty file `allow_lua.txt` in `plugins\bridge` and restart the game |
 | `engine_find`, `engine_type` | Search the engine, see [below](#engine) |
 
-Requests run one after another in the order they were sent.
+Requests run one after another in the order they were sent. The AI cannot open or use the F10 menu: what it may do is up to you alone.
 
 <a id="own-tools"></a>
 ## Add your own tools

@@ -195,6 +195,8 @@ return function(loader)
 			end,
 		},
 	})
+	-- 给替玩家操作的插件用：菜单里的开关只能由玩家自己动
+	loader.menu = { key = key, is_open = function() return (game.is_presentation_active(index)) and true or false end }
 	-- id 是打开时选中的插件，可以不写
 	function loader.open_menu(id)
 		selected = id or selected

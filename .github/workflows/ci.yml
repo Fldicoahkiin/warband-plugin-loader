@@ -23,6 +23,7 @@ jobs:
       - run: luajit tests/lua/geometry_test.lua
       - run: luajit tests/lua/motion_test.lua
       - run: luajit tests/lua/json_test.lua
+      - run: luajit tests/lua/bridge_test.lua
       - run: python3 tools/check_docs.py
 
   windows:
