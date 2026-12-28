@@ -10,6 +10,7 @@
 //      位置。让它们只管前 64 根，其余的跟着父骨头。
 // 读取资源发生在模组的 Lua 启动以前，所以这个插件在早期阶段就要打开。
 #include <cstdint>
+#include <cstdlib>
 #include <cstring>
 #include <map>
 #include <vector>
@@ -49,21 +50,57 @@ void call(Member function, void* self, void* argument) {
 #define REPLACEMENT(name, argument) void __fastcall name(void* self, int, void* argument)
 #endif
 
-REPLACEMENT(read_skeleton, stream) {
-    void*& positions = *reinterpret_cast<void**>(static_cast<char*>(self) + model_at.positions + model_at.pointer);
-    if (void* larger = allocate(kBones * kVector)) {
-        std::memset(larger, 0, kBones * kVector);
-        release(positions);
-        positions = larger;
-    }
-    call(read_original, self, stream);
-}
-
 // rglError 的参数个数不定，照样多传几个过去，它只会按格式取用
 using Error = void(__cdecl*)(const char*, void*, void*, void*, void*, void*, void*, void*);
 Error error_original = nullptr;
 void __cdecl error(const char* format, void* a, void* b, void* c, void* d, void* e, void* f, void* g) {
+    // 顶点里的骨头编号是一个字节，所以网格不会用到第 256 根以后
     if (std::strcmp(format, "Too many bones in mesh %s") != 0) error_original(format, a, b, c, d, e, f, g);
+}
+[[noreturn]] void refuse(const char* format, int value) {
+    error_original(format, reinterpret_cast<void*>(std::intptr_t(value)), nullptr, nullptr, nullptr, nullptr, nullptr, nullptr);
+    std::abort();
+}
+
+// 骨架里第一个整数是骨头数，它来自文件。引擎读到以后马上按它写数据，所以在读的时候就检查。做法是在读取
+// 骨架期间，把流的虚函数表换成一份副本，改掉读整数的几项：读小数和读整数的代码相同，编译器合并成了
+// 同一个函数。骨架里先读名称，再读骨头数，所以第一次调用就是它
+void* read_integers[2] = {};  // 两种文件流的 readInt32
+Member integer_original = nullptr;
+bool counting = false;
+REPLACEMENT(read_integer, result) {
+    call(integer_original, self, result);
+    int count;
+    std::memcpy(&count, result, sizeof count);
+    if (counting && (count < 0 || count > kBones)) refuse("Too many bones in a skeleton: %d", count);
+    counting = false;
+}
+
+REPLACEMENT(read_skeleton, stream) {
+    void*& positions = *reinterpret_cast<void**>(static_cast<char*>(self) + model_at.positions + model_at.pointer);
+    void* larger = allocate(kBones * kVector);
+    if (!larger) refuse("Out of memory for %d bones", kBones);
+    std::memset(larger, 0, kBones * kVector);
+    release(positions);
+    positions = larger;
+
+    void**& table = *static_cast<void***>(stream);
+    void** const own = table;
+    void* copy[96];
+    std::memcpy(copy, own, sizeof copy);
+    integer_original = nullptr;
+    for (void*& entry : copy) {
+        if (entry == read_integers[0] || entry == read_integers[1]) {
+            integer_original = reinterpret_cast<Member>(entry);
+            entry = reinterpret_cast<void*>(&read_integer);
+        }
+    }
+    if (!integer_original) refuse("The limits plugin does not know this file stream (%d)", 0);
+    counting = true;
+    table = copy;
+    call(read_original, self, stream);
+    table = own;
+    counting = false;
 }
 
 REPLACEMENT(set_mesh, mesh) {
@@ -141,6 +178,8 @@ const char* install(const PluginHost* host) {
     release = reinterpret_cast<decltype(release)>(symbol("??_V@YAXPAX@Z"));
 #endif
     void* read = symbol("rglSkeletonModel::readStream");
+    read_integers[0] = symbol("rglBinaryStream::readInt32");
+    read_integers[1] = symbol("rglInputBinaryFileStreamNoCache::readInt32");
     void* report = symbol("rglError");
     void* prepare = symbol("rglRenderMesh::setMesh");
     void* ragdoll = symbol("mbAgent::createRagdoll");

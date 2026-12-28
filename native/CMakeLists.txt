@@ -23,7 +23,7 @@ target_link_options(loader PRIVATE /DELAYLOAD:dbghelp.dll /NOIMPLIB)
 set_target_properties(loader PROPERTIES OUTPUT_NAME winhttp)
 
 # DLL 插件：native/<id>/<id>.cpp 编译成 plugins/<id>/<id>_<arch>.dll
-foreach(id IN ITEMS limits prop_rigs)
+foreach(id IN ITEMS bridge limits prop_rigs)
     add_library(${id} SHARED ${id}/${id}.cpp)
     target_include_directories(${id} PRIVATE include)
     target_link_options(${id} PRIVATE /NOIMPLIB)
@@ -31,6 +31,14 @@ foreach(id IN ITEMS limits prop_rigs)
     # 和 plugin.lua 放在一起，plugins 文件夹可以直接复制进游戏
     install(TARGETS ${id} RUNTIME DESTINATION ${CMAKE_SOURCE_DIR}/plugins/${id})
 endforeach()
+
+target_sources(bridge PRIVATE loader/imports.cpp)
+
+# AI 客户端启动的转发程序，和游戏的位数无关，只编译一份
+if(arch STREQUAL "x64")
+    add_executable(warband_mcp bridge/relay.cpp)
+    install(TARGETS warband_mcp RUNTIME DESTINATION ${CMAKE_SOURCE_DIR}/plugins/bridge)
+endif()
 
 install(TARGETS loader RUNTIME DESTINATION ${arch})
 
