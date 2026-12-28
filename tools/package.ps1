@@ -21,7 +21,8 @@ try {
     Copy-Item "$root\native\include\plugin_host.h" "$target\native\include"
     $zip = "$root\dist\$name.zip"
     if (Test-Path -LiteralPath $zip) { Remove-Item -LiteralPath $zip }
-    Compress-Archive -Path $target -DestinationPath $zip
+    # Compress-Archive 在 PowerShell 5 里用反斜杠写路径，其他系统解压会出错
+    & "$env:SystemRoot\System32\tar.exe" -a -c -f $zip -C $stage $name; if ($LASTEXITCODE) { throw '打包失败。' }
     Write-Host "已生成 $zip"
 }
 finally { if (Test-Path -LiteralPath $stage) { Remove-Item -LiteralPath $stage -Recurse -Force } }
