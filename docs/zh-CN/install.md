@@ -26,7 +26,7 @@
 
 | 位置 | 内容 |
 |---|---|
-| `plugins\` | 加载器和自带的三个插件 |
+| `plugins\` | 加载器和自带的插件 |
 | `winhttp.dll` | DLL 插件用的入口。游戏目录里已经有别的工具的同名文件时不覆盖 |
 | `Modules\<模组>\lua\main.lua` | 最前面加一行。模组原有的内容不动 |
 | `Modules\<模组>\lua\msfiles\header_operations.py` | 没有时新建，有时只在末尾补上缺少的命令 |

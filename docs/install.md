@@ -26,7 +26,7 @@ The install script changes the places below. Running it again only updates them 
 
 | Location | What goes there |
 |---|---|
-| `plugins\` | The loader and the three included plugins |
+| `plugins\` | The loader and the included plugins |
 | `winhttp.dll` | The entry point for DLL plugins. If another tool already has a file with this name in the game folder, it is not overwritten |
 | `Modules\<module>\lua\main.lua` | One line at the very top. The module's own content stays as it is |
 | `Modules\<module>\lua\msfiles\header_operations.py` | Created if missing. If it exists, only the missing operations are added at the end |
