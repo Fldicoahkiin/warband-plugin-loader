@@ -18,6 +18,13 @@ WSE2 behaviour that matters for plugins and custom skeletons. Every row with a t
 | Possible? | Fact | Case |
 |---|---|---|
 | Yes | Races and mounts can use a skeleton of any shape with up to 64 bones. With 22 to 64 bones they stand, run and die | `race` |
+| Yes | The AI of the engine walks custom races around as fast as ordinary people, and custom mounts as fast as ordinary horses | `walk` |
+| Watch out | A character stays where it is while the action on channel 0 has a priority above 0. Actions for standing and moving must have priority 0 like the original ones, see `amf_priority_mask` in `header_animations.py` | `walk` |
+| Yes | The melee of the engine hits people with imported actions. The attack action must have priority 10 like the original swings. With a higher one the engine stays in the ready pose and never swings | `own_attack`, `troop` |
+| Watch out | The melee of the engine looks at the hands and the weapon. Bites, claws and tails need a script | `own_attack` |
+| Watch out | The engine always treats everyone of a troop on the field by the current race of the troop. If the race changes during a battle, the others quit the game because the skeletons differ, and a change of equipment rebuilds the body of the new race | `walk`, `armed` |
+| No | Custom races cannot spawn on a horse. The engine plays the riding action before a script can replace it and reports `Incorrect skeleton type for anim 125`. Heroes also mount horses from their inventory by themselves | `walk`, `troop` |
+| Yes | After death the ragdoll of the engine takes over, and custom skeletons lie on the ground too | `walk` |
 | No | Playing an action with a different bone count reports `Incorrect skeleton type for anim` and quits. Replacing all the original actions with `agent_set_personal_animation` at the moment of spawning avoids this. One frame later is too late | `race` |
 | No | Bones can only rotate. Only the root bone can move. Movement and scaling of other bones are lost | |
 | Watch out | Bones are used by number, and the numbers are written into the program: on a person, 9 is the head, 14 and 19 are the things held in the left and right hands, 13 and 18 are the hands, 2 and 5 are the calves. A skeleton used as a person needs at least 20 bones | `armed` |
@@ -66,6 +73,7 @@ WSE2 behaviour that matters for plugins and custom skeletons. Every row with a t
 | Possible? | Fact | Case |
 |---|---|---|
 | Yes | Add races, actions, items, troops and scene props at the end of the compiled files. Old saves load normally | `save`, `load` |
+| No | Once the content is removed, saves made while it was there do not load: the engine finds more items in the save than in the module, reports `Number of item kinds in file` and quits. They load again after the same content is put back, and saves from before it was added are not affected | `save_added`, `load_added` |
 | Watch out | Compiled scripts refer to content by number, so existing entries must keep their order and new entries can only go at the end | |
 | Watch out | Models whose names start with "base name plus a dot" count as parts of the same model, for example `Trouser07.Wrapping` | `merged` |
 | Watch out | If a shader technique used by a model is missing from the effect file of the target module, the model glows and does not follow the bones | `merged` |

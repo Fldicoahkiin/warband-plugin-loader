@@ -1,4 +1,4 @@
--- 一个原版骑兵兵种长期换成外来种族：不带马上场，穿戴自己的装备，按引擎的 AI 走过去打人。
+-- 一个原版骑兵兵种长期换成外来种族：不带马上场，拿自己的武器，由引擎的 AI 走过去打人，不写任何打法。
 local creatures = LOADER.apis.creatures
 return function(lab)
 	game.set_fixed_point_multiplier(1000)
@@ -25,7 +25,6 @@ return function(lab)
 		game.agent_get_position(61, agent)
 		return game.preg[61].o.x, game.preg[61].o.y
 	end
-	creatures.fight("robot", { action = "robot_punch", bones = { "Palm2.R" }, weapon = true, radius = 0.2, from = 0.1, to = 0.9 })
 	lab.at(1, function()
 		game.team_set_relation(5, 4, -1)
 		game.team_set_relation(4, 5, -1)

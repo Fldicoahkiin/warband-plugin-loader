@@ -450,6 +450,13 @@ local function blade(agent, card)
 end
 
 local strikes = {}
+local function begin(agent, options, channel)
+	local bones = { unpack(options.bones or {}) }
+	local weapon = options.weapon and blade(agent, M.kind(agent))
+	bones[#bones + 1] = weapon
+	strikes[agent] = { options = options, bones = bones, weapon = weapon, skip = {}, started = false, channel = channel }
+end
+
 -- 播放一个动作，在进度 from～to 之间用指定骨骼打人，每人只挨一次。weapon 为真时手里的武器也算，伤害取武器的。
 -- options: action, bones, damage, from, to, radius, item, any, hit(victim, bone, at) 返回数字可以改伤害
 -- channel 是放在哪个通道。人形生物默认用 1，只动上半身，可以边走边打；其他生物用 0，全身一起动。
@@ -457,10 +464,7 @@ function M.strike(agent, options)
 	local card = M.kind(agent)
 	local channel = options.channel or card and card.split and 1 or 0
 	M.play(agent, options.action, channel)
-	local bones = { unpack(options.bones or {}) }
-	local weapon = options.weapon and blade(agent, card)
-	bones[#bones + 1] = weapon
-	strikes[agent] = { options = options, bones = bones, weapon = weapon, skip = {}, started = false, channel = channel }
+	begin(agent, options, channel)
 end
 -- 用站、走、跑的动作打人时，打完要交还给引擎
 local function finish(agent)
@@ -468,6 +472,7 @@ local function finish(agent)
 	if dressed[agent].held then M.rest(agent) end
 end
 
+local delivering = false
 local function swing(agent, strike)
 	local options = strike.options
 	local action, progress = M.playing(agent, strike.channel)
@@ -486,18 +491,21 @@ local function swing(agent, strike)
 	local damage = options.damage or item and math.max((game.item_get_swing_damage(0, item)), (game.item_get_thrust_damage(0, item))) or 10
 	if options.hit then damage = options.hit(victim, bone, at) or damage end
 	if damage > 0 then
+		delivering = true
 		if item then
 			game.agent_deliver_damage_to_agent(agent, victim, damage, item)
 		else
 			game.agent_deliver_damage_to_agent(agent, victim, damage)
 		end
+		delivering = false
 	end
 end
 
 ---------------------------------------------------------------- 自己攻击
 
 local fights = {}
--- 这种生物走到敌人跟前就自己攻击，options 和 strike 相同，也可以是几种攻击的列表，每次随便挑一种。
+-- 说明这种生物用哪几根骨骼打人，代替引擎按手判定的近战。options 和 strike 相同，也可以是几种攻击的列表。
+-- 引擎替它出手、玩家按攻击键时照此判定，走到敌人跟前也会自己出手，每次随便挑一种。
 -- 另有 reach 多近才出手，单位米，默认 2，用武器时至少是武器够得到的距离；every 两次攻击隔几秒，默认 1.5。options 为 nil 时取消
 function M.fight(name, options)
 	M.card(name)
@@ -519,9 +527,27 @@ local function foe(agent, reach)
 	end
 end
 
+-- 引擎替它挥出的攻击，预备姿势不算
+local RELEASING = 2
+local function adopt(agent, list)
+	if (game.agent_get_attack_action(0, agent)) ~= RELEASING then return false end
+	for channel = 0, 1 do
+		local action, progress = M.playing(agent, channel)
+		for _, options in ipairs(list) do
+			if options.action == action and progress <= (options.to or 1) then
+				begin(agent, options, channel)
+				return options
+			end
+		end
+	end
+end
+
 local function brawl(agent, who, now)
 	local list = fights[who.card.name]
-	if not list or strikes[agent] or now < (who.ready or 0) then return end
+	if not list or strikes[agent] then return end
+	local swung = adopt(agent, list)
+	if swung then who.ready = now + (swung.every or 1.5) end
+	if now < (who.ready or 0) then return end
 	who.ready = now + 0.2
 	if not (game.agent_is_non_player(agent)) or not (game.agent_is_alive(agent)) then return end
 	local options = list[math.random(#list)]
@@ -581,7 +607,7 @@ end
 
 ---------------------------------------------------------------- 接到引擎
 
-local SPAWN, BEFORE, MOUNT, DISMOUNT = -25, -19, -55, -56
+local SPAWN, BEFORE, HIT, MOUNT, DISMOUNT = -25, -19, -28, -55, -56
 for template = 0, game.getNumTemplates() - 1 do
 	game.addTrigger(template, BEFORE, 0, 0, function()
 		dressed, strikes, pairs_playing, muted = {}, {}, {}, {}
@@ -597,6 +623,12 @@ for template = 0, game.getNumTemplates() - 1 do
 	end)
 	game.addTrigger(template, SPAWN, 0, 0, function()
 		if plugin.settings.automatic then recognise((game.store_trigger_param_1(0))) end
+		return false
+	end)
+	-- 用 fight 说明过打法的生物，引擎自己判定的近战不再算伤害
+	game.addTrigger(template, HIT, 0, 0, function()
+		local dealer = game.store_trigger_param_2(0)
+		if not delivering and dressed[dealer] and fights[dressed[dealer].card.name] then game.set_trigger_result(0) end
 		return false
 	end)
 	game.addTrigger(template, MOUNT, 0, 0, function()

@@ -2,7 +2,7 @@
 
 [Write a plugin](writing-plugins.md) · **creatures** · [machines](machines.md) · [prop_rigs](prop-rigs.md) · [中文](../creatures.md)
 
-Makes creatures imported with oh-my-openbrf work in the game. Once it is installed you need no code: as soon as a troop of that race, or that mount, appears in a scene, it stands, walks, runs, takes hits and dies with its own actions, directed by the AI of the engine. To make it attack, talk or play a paired animation with a person, call the functions below from your own plugin.
+Makes creatures imported with oh-my-openbrf work in the game. Once it is installed you need no code: as soon as a troop of that race, or that mount, appears in a scene, it stands, walks, runs, attacks, takes hits and dies with its own actions, directed by the AI of the engine. For bites and claws, or a paired animation with a person, call the functions below from your own plugin.
 
 ```lua
 -- with requires = { creatures = ">=1.0" } in plugin.lua
@@ -67,7 +67,9 @@ The second argument is an event name written in the import settings, or one of t
 
 ## Attacks
 
-The easiest way is to describe the attack once. From then on, every creature of this kind strikes by itself when it reaches an enemy:
+Humanoids that use weapons or fists need no code. The AI of the engine and the attack button of the player use the attack action directly, and the damage, range and speed of the weapon follow the original rules. A creature without an attack action does not attack.
+
+For bites, claws and tails, the engine does not know which bone to look at, so describe it once:
 
 ```lua
 creatures.fight("wolf", {
@@ -78,7 +80,7 @@ creatures.fight("wolf", {
 })
 ```
 
-You can pass a list, and one is picked at random each time. For humanoids that carry weapons, write `weapon = true`: the weapon in the hand counts over its full length, the damage comes from the weapon, and the distance follows its length. A creature controlled by the player does not strike by itself.
+From then on these bones decide who is hit, both when the engine strikes for it and when the player presses the attack button, and the damage of the engine itself no longer counts. The creature also strikes by itself when an enemy comes within `reach`, unless a player controls it. You can pass a list, and one is picked at random each time. With `weapon = true`, the weapon in the hand counts too, and the damage comes from the weapon.
 
 To decide yourself when to attack, use `strike`:
 
