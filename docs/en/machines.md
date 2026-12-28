@@ -6,6 +6,8 @@ For things made of rigid parts: tanks, catapults, gates, lifts. Each part is an 
 
 When you import with oh-my-openbrf, choose "Split into parts" (`--machine` on the command line).
 
+![A robot three metres tall made of solid parts, each one a scene prop with collision: running, falling down](../images/machine.jpg)
+
 ```lua
 local machines = plugin.use("machines")
 local pos = game.preg[1]

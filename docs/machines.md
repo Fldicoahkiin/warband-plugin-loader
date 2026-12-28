@@ -6,6 +6,8 @@
 
 用 oh-my-openbrf 导入时选「拆成零件」（命令行加 `--machine`）。
 
+![三米高的机器人由硬零件组成，每个零件都是有碰撞的场景物件：奔跑，倒下](images/machine.jpg)
+
 ```lua
 local machines = plugin.use("machines")
 local pos = game.preg[1]
