@@ -1,103 +1,103 @@
-# 引擎能做什么、不能做什么
+# What the engine can and cannot do
 
-[写插件](writing-plugins.md) · [DLL 插件](dll-plugins.md) · **引擎能力** · [开发](development.md) · [English](en/engine.md)
+[Write a plugin](writing-plugins.md) · [DLL plugins](dll-plugins.md) · **What the engine can do** · [Development](development.md) · [中文](zh-CN/engine.md)
 
-WSE2 里和插件、外来骨架有关的行为。每一条都在真实游戏里试过，写着用哪个用例可以重现；没有写用例的，是从程序和 `.pdb` 里读出来的。主要版本是 WSE2 1.1.5.9 的 64 位客户端，其他版本见[版本实测表](#版本实测表)。
+WSE2 behaviour that matters for plugins and custom skeletons. Every row with a test case was tried in the real game, and the case reproduces it. Rows without one were read from the program and the `.pdb`. The main version is the 64-bit client of WSE2 1.1.5.9. For other versions see the [tested versions table](#versions).
 
-- [骨架和动作](#骨架和动作)
-- [命中和伤害](#命中和伤害)
-- [场景物件](#场景物件)
-- [Lua 和钩子](#lua-和钩子)
-- [内容和存档](#内容和存档)
-- [界面](#界面)
-- [版本实测表](#版本实测表)
+- [Skeletons and actions](#skeletons)
+- [Hits and damage](#damage)
+- [Scene props](#scene-props)
+- [Lua and hooks](#lua)
+- [Content and saves](#saves)
+- [Interface](#ui)
+- [Tested versions](#versions)
 
-<a id="骨架和动作"></a>
-## 骨架和动作
+<a id="skeletons"></a>
+## Skeletons and actions
 
-| 能不能 | 事实 | 用例 |
+| Possible? | Fact | Case |
 |---|---|---|
-| 能 | 种族和坐骑可以用任意形状的骨架，最多 64 根骨头。22 到 64 根都能站、跑、死亡 | `race` |
-| 能 | 外来种族由引擎的 AI 指挥走路，和原版的人一样快；外来坐骑和原版的马一样快 | `walk` |
-| 要注意 | 0 号通道上的动作优先级大于 0 时，人物停在原地。站和走跑的动作必须和原版一样是 0，见 `header_animations.py` 的 `amf_priority_mask` | `walk` |
-| 要注意 | 战斗中改兵种的种族，场上已有的人照常行动。他们换装备时，引擎按新的种族重建外形，骨架对不上的会变成一团拉长的面片 | `swap` |
-| 不能 | 外来种族骑着马生成。引擎在脚本能换动作以前就播放骑乘动作，报 `Incorrect skeleton type for anim 125`。英雄行囊里的马也会自动骑上 | `walk`、`troop` |
-| 能 | 引擎自己的近战用外来动作也能打中人。玩家按攻击键也一样。攻击动作的优先级必须和原版挥砍一样是 10，更高时引擎停在预备姿势，永远挥不出去 | `own_attack`、`troop`、`player` |
-| 要注意 | 引擎的近战按手和武器判定。用嘴、爪子、尾巴打人要由脚本判定 | `own_attack` |
-| 能 | 死亡后由引擎的布娃娃接管，外来骨架也会倒在地上 | `walk` |
-| 不能 | 播放骨头数不同的动作会报 `Incorrect skeleton type for anim` 并退出。生成的那一刻用 `agent_set_personal_animation` 换掉全部原版动作就没事，晚一帧就来不及 | `race` |
-| 不能 | 骨头只能转动。只有根骨头能移动，其他骨头的位移和缩放会丢掉 | |
-| 要注意 | 骨头按编号使用，编号写在程序里：人的 9 号是头，14、19 号是左右手拿的东西，13、18 号是手，2、5 号是小腿。当人用的骨架至少要 20 根 | `armed` |
-| 要注意 | 坐骑在坡上时，引擎转动 0、8、13、18、22 号骨头。少于 23 根会写到内存外面，游戏过一会儿才崩溃，看起来像偶发 | `mount` |
-| 能 | 两个通道同时播放两个动作。动作头带 `acf_enforce_lowerbody` 时，0 号通道只管 0 到 6 号骨头，其余的归 1 号通道 | `armed` |
-| 能 | `agent_get_bone_position` 能读外来骨架任意一根骨头，`agent_set_bone_rotation` 能单独转动 | `engine` |
-| 要注意 | 显卡一次只能算 32 根骨头。编号 32 以上的骨头带动的皮肤，要用不在 `wse2_shaders.ini` 替换表里的着色器，由 CPU 计算。oh-my-openbrf 会自动分开 | `race` |
-| 能 | 表情这类形变和骨骼动作同时播放 | `shapes` |
-| 能 | 骑手的高度写在骑乘动作里。换一套按背高平移过的动作，骑手就能坐在高矮不同的坐骑上 | `mount` |
-| 不能 | 种族的发色材质至少要有一个，写 0 个会在生成时崩溃 | `race` |
+| Yes | Races and mounts can use a skeleton of any shape with up to 64 bones. With 22 to 64 bones they stand, run and die | `race` |
+| Yes | The AI of the engine walks custom races around as fast as ordinary people, and custom mounts as fast as ordinary horses | `walk` |
+| Watch out | A character stays where it is while the action on channel 0 has a priority above 0. Actions for standing and moving must have priority 0 like the original ones, see `amf_priority_mask` in `header_animations.py` | `walk` |
+| Yes | The melee of the engine hits people with imported actions, and so does the attack button of the player. The attack action must have priority 10 like the original swings. With a higher one the engine stays in the ready pose and never swings | `own_attack`, `troop`, `player` |
+| Watch out | The melee of the engine looks at the hands and the weapon. Bites, claws and tails need a script | `own_attack` |
+| Watch out | When the race of a troop changes during a battle, its people on the field carry on. When one of them changes equipment, the engine rebuilds the body from the new race, and with a different skeleton it turns into stretched faces | `swap` |
+| No | Custom races cannot spawn on a horse. The engine plays the riding action before a script can replace it and reports `Incorrect skeleton type for anim 125`. Heroes also mount horses from their inventory by themselves | `walk`, `troop` |
+| Yes | After death the ragdoll of the engine takes over, and custom skeletons lie on the ground too | `walk` |
+| No | Playing an action with a different bone count reports `Incorrect skeleton type for anim` and quits. Replacing all the original actions with `agent_set_personal_animation` at the moment of spawning avoids this. One frame later is too late | `race` |
+| No | Bones can only rotate. Only the root bone can move. Movement and scaling of other bones are lost | |
+| Watch out | Bones are used by number, and the numbers are written into the program: on a person, 9 is the head, 14 and 19 are the things held in the left and right hands, 13 and 18 are the hands, 2 and 5 are the calves. A skeleton used as a person needs at least 20 bones | `armed` |
+| Watch out | When a mount is on a slope, the engine rotates bones 0, 8, 13, 18 and 22. With fewer than 23 bones it writes outside its memory, and the game crashes some time later, which looks random | `mount` |
+| Yes | Two channels play two actions at once. When the action header has `acf_enforce_lowerbody`, channel 0 controls only bones 0 to 6 and channel 1 gets the rest | `armed` |
+| Yes | `agent_get_bone_position` can read any bone of a custom skeleton, and `agent_set_bone_rotation` can rotate a single bone | `engine` |
+| Watch out | The graphics card can only process 32 bones at a time. Skin moved by bones numbered 32 and up needs a shader that is not in the replacement table of `wse2_shaders.ini`, so the CPU does the work. oh-my-openbrf separates these automatically | `race` |
+| Yes | Morphs such as facial shapes play at the same time as skeletal actions | `shapes` |
+| Yes | The rider's height is written into the riding actions. With a set of actions shifted by the height of the mount's back, a rider sits correctly on mounts of different heights | `mount` |
+| No | A race needs at least one hair colour material. With 0 the game crashes at spawn | `race` |
 
-<a id="命中和伤害"></a>
-## 命中和伤害
+<a id="damage"></a>
+## Hits and damage
 
-| 能不能 | 事实 | 用例 |
+| Possible? | Fact | Case |
 |---|---|---|
-| 能 | 引擎的刀剑弓箭按 `Data/skeleton_bodies.xml` 里的胶囊打外来骨架，命中的骨头编号从触发器第 4 个参数得到 | `fight` |
-| 要注意 | 胶囊按骨头的先后顺序对应，不看名称 | |
-| 能 | `cast_ray_agents` 返回射线打中的 agent 和骨头 | `engine` |
-| 要注意 | `agent_deliver_damage_to_agent` 会经过护甲计算，物品参数不能传 -1，不需要时省略 | `fight` |
+| Yes | The engine's swords and arrows hit custom skeletons through the capsules in `Data/skeleton_bodies.xml`. The 4th trigger parameter gives the number of the bone that was hit | `fight` |
+| Watch out | Capsules are matched to bones by their order, not by name | |
+| Yes | `cast_ray_agents` returns the agent and the bone hit by the ray | `engine` |
+| Watch out | `agent_deliver_damage_to_agent` goes through the armour calculation. Do not pass -1 as the item argument. Leave it out if you do not need it | `fight` |
 
-<a id="场景物件"></a>
-## 场景物件
+<a id="scene-props"></a>
+## Scene props
 
-| 能不能 | 事实 | 用例 |
+| Possible? | Fact | Case |
 |---|---|---|
-| 能 | 每帧移动几百个场景物件。400 个时 Lua 花 0.5 毫秒，仍是 120 帧 | `engine` |
-| 不能 | 引擎不给场景物件建骨架。用 DLL 建一个挂上去之后，更新、绘制和销毁都由引擎完成 | `prop` |
-| 能 | 射线能打中正在动的零件，返回物件编号 | `machine` |
+| Yes | Move several hundred scene props every frame. With 400, Lua takes 0.5 ms and the game stays at 120 frames per second | `engine` |
+| No | The engine does not create skeletons for scene props. Once a DLL creates one and attaches it, the engine handles updating, drawing and destroying it | `prop` |
+| Yes | A ray can hit a moving part and returns the prop number | `machine` |
 
-<a id="lua-和钩子"></a>
-## Lua 和钩子
+<a id="lua"></a>
+## Lua and hooks
 
-| 能不能 | 事实 | 用例 |
+| Possible? | Fact | Case |
 |---|---|---|
-| 不能 | `hookScript`、`hookOperation` 每个只有一个位置，后登记的顶掉先登记的。`game.OnSave` 这类是普通字段，也会互相覆盖 | `engine` |
-| 能 | `addTrigger`、`addPrsnt`、`addItemTrigger` 可以登记任意多个 | |
-| 不能 | `ffi` 和 `package.loadlib` 被关掉，Lua 自己载入不了 DLL | |
-| 能 | 读整个游戏目录，只能写当前模组的 `lua` 文件夹 | |
-| 要注意 | 命令要在 `lua/msfiles/header_operations.py` 里有名字才能调用，启动时读取 | |
-| 要注意 | `store_wse_version(0, 1)` 把 1.1.5.9 报成 1159 | |
+| No | `hookScript` and `hookOperation` have only one slot each, and a later hook replaces an earlier one. `game.OnSave` and the like are ordinary fields and also overwrite each other | `engine` |
+| Yes | `addTrigger`, `addPrsnt` and `addItemTrigger` can register any number | |
+| No | `ffi` and `package.loadlib` are disabled, so Lua cannot load a DLL by itself | |
+| Yes | Read the whole game folder. Only the current module's `lua` folder can be written | |
+| Watch out | An operation can only be called if it is named in `lua/msfiles/header_operations.py`, which is read at startup | |
+| Watch out | `store_wse_version(0, 1)` reports 1.1.5.9 as 1159 | |
 
-<a id="内容和存档"></a>
-## 内容和存档
+<a id="saves"></a>
+## Content and saves
 
-| 能不能 | 事实 | 用例 |
+| Possible? | Fact | Case |
 |---|---|---|
-| 能 | 在编译表末尾新增种族、动作、物品、兵种和场景物件，旧存档照常读取 | `save`、`load` |
-| 不能 | 去掉这些内容以后，添加期间存的档读不了：引擎发现存档里的物品比模组多，报 `Number of item kinds in file` 后退出。装回同样的内容就能读，添加以前存的档不受影响 | `save_added`、`load_added` |
-| 要注意 | 编译后的脚本按编号引用内容，所以已有条目的顺序不能变，新条目只能加在末尾 | |
-| 要注意 | 模型名里“基础名加点”开头的都算同一个模型的部件，例如 `Trouser07.Wrapping` | `merged` |
-| 要注意 | 模型用到的着色器技术在目标模组的效果文件里不存在时，会发光而且不跟着骨头动 | `merged` |
-| 要注意 | 战团格式的网格必须带标志 `0x20000`，缺少时引擎按骑砍 1 读取，启动就报 `Invalid vertex index` | |
+| Yes | Add races, actions, items, troops and scene props at the end of the compiled files. Old saves load normally | `save`, `load` |
+| No | Once the content is removed, saves made while it was there do not load: the engine finds more items in the save than in the module, reports `Number of item kinds in file` and quits. They load again after the same content is put back, and saves from before it was added are not affected | `save_added`, `load_added` |
+| Watch out | Compiled scripts refer to content by number, so existing entries must keep their order and new entries can only go at the end | |
+| Watch out | Models whose names start with "base name plus a dot" count as parts of the same model, for example `Trouser07.Wrapping` | `merged` |
+| Watch out | If a shader technique used by a model is missing from the effect file of the target module, the model glows and does not follow the bones | `merged` |
+| Watch out | Meshes in Warband format must have the flag `0x20000`. Without it the engine reads them in the format of the first Mount & Blade and reports `Invalid vertex index` at startup | |
 
-<a id="界面"></a>
-## 界面
+<a id="ui"></a>
+## Interface
 
-| 能不能 | 事实 | 用例 |
+| Possible? | Fact | Case |
 |---|---|---|
-| 能 | 战斗中和大地图上都能用 `start_presentation` 打开界面 | `menu` |
-| 不能 | Esc 由引擎处理，打开的是暂停菜单，`omit_key_once` 拦不住 | `menu` |
-| 要注意 | 中文字库没有留字距，要在每个字后面加一个空格 | `menu` |
+| Yes | `start_presentation` can open an interface both in battle and on the map | `menu` |
+| No | The engine handles Esc, and it opens the pause menu. `omit_key_once` does not block it | `menu` |
+| Watch out | The Chinese font has no letter spacing, so add a space after every character | `menu` |
 
-<a id="版本实测表"></a>
-## 版本实测表
+<a id="versions"></a>
+## Tested versions
 
-在复制出来的游戏里用[测试用例](../tests/game/cases)实测，每一格是在那个版本里跑过的全部用例。
+Measured in a copy of the game with the [test cases](../tests/game/cases). Each cell covers the cases that were run on that version.
 
-| WSE2 | 64 位 | 32 位 |
+| WSE2 | 64-bit | 32-bit |
 |---|---|---|
-| 1.1.5.9 | 全部通过 | 全部通过 |
-| 1.1.5.8 | 全部通过 | `menu`、`race`、`walk`、`armed`、`mount`、`prop` 通过，其余没有跑 |
-| 1.1.5.7 | 全部通过 | `menu`、`race`、`walk`、`armed`、`mount`、`prop` 通过，其余没有跑 |
-| 1.1.5.0、1.1.4.6 | 不能用。这两版的 Lua 不能运行模组文件夹以外的脚本，加载器不会启动，游戏本身不受影响 | 没有跑 |
+| 1.1.5.9 | All passed | All passed |
+| 1.1.5.8 | All passed | `menu`, `race`, `walk`, `armed`, `mount` and `prop` passed, the others were not run |
+| 1.1.5.7 | All passed | `menu`, `race`, `walk`, `armed`, `mount` and `prop` passed, the others were not run |
+| 1.1.5.0, 1.1.4.6 | Not usable. Lua in these versions cannot run scripts outside the module folder, so the loader does not start. The game itself is not affected | Not run |
 
-“全部”指 `menu`、`race`、`walk`、`armed`、`troop`、`pair`、`fight`、`own_attack`、`mount`、`shapes`、`engine`、`machine`、`prop`。`player`、`swap`、`merged`、`dlls`、`save`、`load`、`save_added`、`load_added` 和 `tutorial` 只在 1.1.5.9 的 64 位上跑过。
+"All" means `menu`, `race`, `walk`, `armed`, `troop`, `pair`, `fight`, `own_attack`, `mount`, `shapes`, `engine`, `machine` and `prop`. `player`, `swap`, `merged`, `dlls`, `save`, `load`, `save_added`, `load_added` and `tutorial` were run only on 1.1.5.9, 64-bit.

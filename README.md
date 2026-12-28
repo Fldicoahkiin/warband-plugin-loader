@@ -1,58 +1,58 @@
-# 战团插件加载器
+# Warband plugin loader
 
-**中文** · [English](README.en.md) · [安装](docs/install.md) · [从模型到战场的教程](docs/tutorial.md) · [写插件](docs/writing-plugins.md)
+**English** · [中文](README.zh-CN.md) · [Install](docs/install.md) · [Tutorial: from a model to the battlefield](docs/tutorial.md) · [Write a plugin](docs/writing-plugins.md)
 
-《骑马与砍杀：战团》[WSE2](https://www.wse2.com) 的插件系统。插件放进游戏的 `plugins` 文件夹，装一次，所有模组都能用，几个插件改同一处也能同时生效。
+A plugin system for *Mount & Blade: Warband* with [WSE2](https://www.wse2.com). Plugins go into the game's `plugins` folder once and work in every module, and several plugins can change the same thing at the same time.
 
-![战团竞技场里的机器人、狐狸和骑着狐狸的人](docs/images/creatures.jpg)
+![A robot, a fox and a man riding a fox in a Warband arena](docs/images/creatures.jpg)
 
-上面这些模型用的都是自己的骨架，不是套在人骨架上的：狐狸的模型有 22 根骨头，机器人有 49 根。它们由 [oh-my-openbrf](https://github.com/zhangzhao-gg/openbrf_studio) 从 GLB、FBX 直接导入，由这里的插件驱动。
+These models use their own skeletons instead of the human one: the fox model has 22 bones, the robot 49. They were imported straight from GLB and FBX files with [oh-my-openbrf](https://github.com/zhangzhao-gg/openbrf_studio) and are driven by the plugins here.
 
-导入功能目前在 oh-my-openbrf 的 [PR 10](https://github.com/zhangzhao-gg/openbrf_studio/pull/10) 里，它的发布版还没有。要现在用，[自己编译这个分支](docs/tutorial.md#build-editor)。不导入模型的插件不需要它。
+The import is in [pull request 10](https://github.com/zhangzhao-gg/openbrf_studio/pull/10) of oh-my-openbrf and not in its releases yet. To use it now, [build that branch yourself](docs/tutorial.md#build-editor). Plugins that import no models do not need it.
 
-## 有什么
+## What you get
 
-- **一次启用多个插件。** 顺序和依赖自动排好，冲突、缺依赖、版本不够都会说明原因。一个插件出错不影响其他插件。
-- **游戏里的菜单。** 按 F10 开关插件、改设置、重新加载、导出问题报告。
-- **数据跟着存档走，存档本身不改。** 去掉插件，旧存档照常能玩。
-- **中英文。** 按游戏语言自动选。
+- **Many plugins at once.** Order and dependencies are worked out for you. Conflicts, missing dependencies and wrong versions are explained. One failing plugin does not take the others down.
+- **A menu in the game.** Press F10 to turn plugins on and off, change settings, reload a plugin or export a problem report.
+- **Data that follows your saves without touching them.** Remove a plugin and old saves still load.
+- **English and Chinese**, picked from the language of the game.
 
-自带三个插件：
+Three plugins are included:
 
-| 插件 | 做什么 |
+| Plugin | What it does |
 |---|---|
-| [creatures](docs/creatures.md) | 外来骨架的怪物、动物和坐骑：自动换上自己的动作，攻击、事件、双人动作、表情 |
-| [machines](docs/machines.md) | 坦克、投石机、机关：每个零件有自己的碰撞，按导入的动画运动 |
-| [prop_rigs](docs/prop-rigs.md) | 给普通场景物件装上带动画的骨架，不占人物名额 |
+| [creatures](docs/creatures.md) | Monsters, animals and mounts with skeletons of their own: own actions, attacks, events, paired animations, facial shapes |
+| [machines](docs/machines.md) | Tanks, catapults, gates: every part collides and follows the imported animation |
+| [prop_rigs](docs/prop-rigs.md) | Gives ordinary scene props an animated skeleton without using up an agent |
 
-## 安装
+## Install
 
-1. 从[发布页](https://github.com/Fldicoahkiin/warband-plugin-loader/releases)下载压缩包并解压。
-2. 退出游戏，把战团的游戏文件夹拖到 `install.cmd` 上，输入要用的模组名。
-3. 进游戏，在大地图或战斗里按 F10。
+1. Download the archive from the [releases page](https://github.com/Fldicoahkiin/warband-plugin-loader/releases) and unpack it.
+2. Quit the game, drag your Warband folder onto `install.cmd` and type the name of the module.
+3. Start the game and press F10 on the map or in battle.
 
-需要 WSE2 1.1.5.7 以上，64 位和 32 位都可以。卸载和排错见[安装说明](docs/install.md)。
+Needs WSE2 1.1.5.7 or later, 64-bit or 32-bit. See the [install page](docs/install.md) for removal and troubleshooting.
 
-## 做点什么
+## Make something
 
-| 想做 | 从这里开始 | 需要会 |
+| You want to | Start here | You need |
 |---|---|---|
-| 把一个 GLB、FBX 模型变成能打的怪物或坐骑 | [教程](docs/tutorial.md) | 不用写代码 |
-| 写插件 | 复制 [examples/kill_counter](examples/kill_counter)，看[写插件](docs/writing-plugins.md) | Lua |
-| 做一个会跟随、会咬人的同伴 | [examples/fox_friend](examples/fox_friend) | Lua |
-| Lua 做不到的事 | [DLL 插件](docs/dll-plugins.md) | C++ |
-| 改加载器 | [开发](docs/development.md) | Lua、C++ |
-| 帮忙但不知道做什么 | [新手小任务](CONTRIBUTING.md#新手小任务) | |
+| Turn a GLB or FBX model into a monster or mount that fights | [Tutorial](docs/tutorial.md) | no code |
+| Write a plugin | Copy [examples/kill_counter](examples/kill_counter), read [Write a plugin](docs/writing-plugins.md) | Lua |
+| Make a companion that follows and bites | [examples/fox_friend](examples/fox_friend) | Lua |
+| Do what Lua cannot | [DLL plugins](docs/dll-plugins.md) | C++ |
+| Change the loader | [Development](docs/development.md) | Lua, C++ |
+| Help, but not sure how | [Starter tasks](CONTRIBUTING.md#starter-tasks) | |
 
-[引擎能做什么、不能做什么](docs/engine.md)列出了实测过的引擎行为，做模组时也用得上。
+[What the engine can and cannot do](docs/engine.md) lists engine behaviour that was seen in the real game. It is useful for any module.
 
-## 限制
+## Limits
 
-- 只在单机下实测过，联机没有测。
-- 外来骨架的生物要靠 creatures 插件才能活动，去掉它之前先在 oh-my-openbrf 里撤销导入。
-- 撤销导入或合并以后，带着那些内容存的档读不了，装回同样的内容才能读。添加以前的存档不受影响。
-- 场景物件的骨架没有碰撞，要挡人请用 machines。
+- Tested in single player only.
+- Imported creatures need the creatures plugin. Undo their import in oh-my-openbrf before you remove it.
+- After you undo an import or a merge, saves made with that content do not load until the same content is back. Saves from before it was added are not affected.
+- Skeletons of scene props do not collide. Use machines when something has to block people.
 
-## 许可证
+## Licence
 
-[MIT](LICENSE)。截图里的模型：[Fox](https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/Fox)（模型 PixelMannen，CC0；骨骼和动画 tomkranis，转换 @AsoboStudio 和 @scurest，CC BY 4.0），[RobotExpressive](https://github.com/mrdoob/three.js/tree/dev/examples/models/gltf/RobotExpressive)（Tomás Laulhé，Don McCurdy 修改，CC0）。`tools/header_operations.py` 只列出引擎命令的名称和编号，对照自 TaleWorlds 的模块系统和 WSE2 的 SDK，Lua 按名称调用命令时要用到。《骑马与砍杀：战团》是 TaleWorlds Entertainment 的游戏，WSE2 由 K700 开发，本项目与它们没有从属关系。
+[MIT](LICENSE). Models in the pictures: [Fox](https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/Fox) (model by PixelMannen, CC0; rigging and animation by tomkranis, conversion by @AsoboStudio and @scurest, CC BY 4.0) and [RobotExpressive](https://github.com/mrdoob/three.js/tree/dev/examples/models/gltf/RobotExpressive) (Tomás Laulhé, modifications by Don McCurdy, CC0). `tools/header_operations.py` lists only the names and numbers of the engine's operations, following the TaleWorlds module system and the WSE2 SDK, so that Lua can call them by name. *Mount & Blade: Warband* is a game by TaleWorlds Entertainment and WSE2 is developed by K700. This project is not affiliated with either.

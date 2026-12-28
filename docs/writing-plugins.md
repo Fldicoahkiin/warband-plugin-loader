@@ -1,48 +1,48 @@
-# 写插件
+# Write a plugin
 
-[README](../README.md) · **写插件** · [creatures](creatures.md) · [machines](machines.md) · [prop_rigs](prop-rigs.md) · [DLL 插件](dll-plugins.md) · [引擎能力](engine.md) · [English](en/writing-plugins.md)
+[README](../README.md) · **Write a plugin** · [creatures](creatures.md) · [machines](machines.md) · [prop_rigs](prop-rigs.md) · [DLL plugins](dll-plugins.md) · [What the engine can do](engine.md) · [中文](zh-CN/writing-plugins.md)
 
-一个插件是一个文件夹，放在游戏根目录的 `plugins` 里，所有模组都能用。最快的开始方式是复制 [examples/kill_counter](../examples/kill_counter)，改文件夹名和 `id`。
+A plugin is a folder in `plugins` inside the game folder, and every module can use it. The quickest start is to copy [examples/kill_counter](../examples/kill_counter) and change the folder name and the `id`.
 
 ```text
 plugins/
 └── kill_counter/
-    ├── plugin.lua     清单
-    └── main.lua       代码，游戏启动时运行一次
+    ├── plugin.lua     manifest
+    └── main.lua       code, runs once when the game starts
 ```
 
-- [清单](#清单)
-- [代码](#代码)
-- [和别的插件共用钩子](#和别的插件共用钩子)
-- [跟着存档走的数据](#跟着存档走的数据)
-- [设置](#设置)
-- [给别的插件用的接口](#给别的插件用的接口)
-- [两种语言](#两种语言)
-- [改完马上看](#改完马上看)
-- [容易出错的地方](#容易出错的地方)
-- [发布前的检查清单](#发布前的检查清单)
+- [Manifest](#manifest)
+- [Code](#code)
+- [Sharing hooks with other plugins](#shared-hooks)
+- [Data that follows the save](#save-data)
+- [Settings](#settings)
+- [An interface for other plugins](#api)
+- [Two languages](#languages)
+- [See changes at once](#reload)
+- [Easy mistakes](#pitfalls)
+- [Checklist before release](#checklist)
 
-<a id="清单"></a>
-## 清单
+<a id="manifest"></a>
+## Manifest
 
-`plugin.lua` 返回一张表。只有 `id` 和 `version` 建议总是写上，其余都可以省略。
+`plugin.lua` returns a table. It is best to always write `id` and `version`. Everything else can be left out.
 
-| 字段 | 含义 |
+| Field | Meaning |
 |---|---|
-| `id` | 和文件夹同名，小写字母、数字、下划线或短横线 |
-| `name`、`description` | 菜单里显示的名称和一句说明。可以写成 `{ zh = "…", en = "…" }` |
-| `version` | 例如 `"1.2"` |
-| `loader`、`wse2` | 需要的加载器和 WSE2 版本，例如 `">=1.0"`、`">=1.1.5.7 <2"` |
-| `modules` | 只用于这些模组，例如 `{ "Native", "Pendor" }`。不写时所有模组都用 |
-| `requires` | 依赖的插件，`{ "creatures" }` 或 `{ creatures = ">=1.0" }`。缺少或版本不够时这个插件不加载，菜单里会写明原因 |
-| `conflicts` | 不能同时用的插件。两个都装了时，保留玩家排在前面的 |
-| `before`、`after` | 只调整先后，对方没装也没关系 |
-| `settings` | 玩家能改的设置，见[下文](#设置) |
-| `native` | 带有 DLL 时写 `true`，见 [DLL 插件](dll-plugins.md) |
-| `main` | 入口文件，默认 `main.lua` |
-| `vital` | 写 `true` 时连续出错也不停用。只用于停下来会让游戏崩溃的插件 |
+| `id` | Same as the folder name: lowercase letters, digits, underscores or hyphens |
+| `name`, `description` | The name and one-sentence description shown in the menu. Can be written as `{ zh = "…", en = "…" }` |
+| `version` | For example `"1.2"` |
+| `loader`, `wse2` | Required loader and WSE2 versions, for example `">=1.0"`, `">=1.1.5.7 <2"` |
+| `modules` | Only use the plugin in these modules, for example `{ "Native", "Pendor" }`. If left out, every module uses it |
+| `requires` | Plugins this one needs: `{ "creatures" }` or `{ creatures = ">=1.0" }`. If one is missing or too old, this plugin does not load and the menu says why |
+| `conflicts` | Plugins that cannot be used together with this one. If both are installed, the one the player put first is kept |
+| `before`, `after` | Only change the order. It does not matter if the other plugin is not installed |
+| `settings` | Settings the player can change, see [below](#settings) |
+| `native` | Write `true` if the plugin has a DLL, see [DLL plugins](dll-plugins.md) |
+| `main` | Entry file, `main.lua` by default |
+| `vital` | With `true`, repeated errors do not stop the plugin. Only for plugins whose absence would crash the game |
 
-加载顺序由依赖决定，其余按玩家在 `plugins/plugins.txt` 里排的顺序：
+Dependencies decide the load order. The rest follows the order the player set in `plugins/plugins.txt`:
 
 ```text
 + creatures
@@ -51,44 +51,44 @@ plugins/
 key F9
 ```
 
-`+` 是开，`-` 是关，没列出的排在后面。`key` 换掉打开菜单的按键。
+`+` is on, `-` is off, and plugins that are not listed come last. `key` changes the key that opens the menu.
 
-<a id="代码"></a>
-## 代码
+<a id="code"></a>
+## Code
 
-`main.lua` 在游戏启动时运行，这时还没有战役和场景。在这里登记触发器和钩子，之后由引擎调用。写法和 WSE2 自带的 Lua 完全相同，参见 WSE2 安装包里的 `WSE2 SDK/luaGuide.html`：
+`main.lua` runs when the game starts, before there is any campaign or scene. Register triggers and hooks here, and the engine calls them later. The syntax is exactly the same as the Lua that comes with WSE2, see `WSE2 SDK/luaGuide.html` in the WSE2 package:
 
 ```lua
 for template = 0, game.getNumTemplates() - 1 do
 	game.addTrigger(template, 0, 0, 0, function()
-		-- 每一帧
+		-- every frame
 		return false
 	end)
 end
 ```
 
-加载器另外给每个插件一个 `plugin` 对象：
+The loader also gives each plugin a `plugin` object:
 
 | | |
 |---|---|
-| `plugin.settings.名称` | 设置现在的值 |
-| `plugin.data()` | 跟着存档走的一张表 |
-| `plugin.on_mission_frame(function() … end)` | 任何战斗和场景里每一帧调用 |
-| `plugin.on_mission_start(function() … end)` | 每次进战斗或场景之前调用。记下的 agent 编号在这里清掉，下一场会从头编 |
-| `plugin.on_load = function() … end` | 读档之后调用 |
-| `plugin.on_setting = function(key, value) … end` | 玩家改了设置之后调用 |
-| `plugin.provide(接口)`、`plugin.use(id)` | 给别的插件用，用别的插件的 |
-| `plugin.callback(函数)` | 接口收到别的插件交来的函数时，包一层再存下来 |
-| `plugin.log(文字, ...)` | 写进 `lua/plugins.log`，和 `string.format` 一样用 `%s` |
-| `plugin.say(中文, English, ...)` | 按游戏语言取一种 |
-| `plugin.folder` | 插件文件夹的相对路径，可以用 `io.open` 读自己带的文件 |
+| `plugin.settings.name` | The current value of the setting `name` |
+| `plugin.data()` | A table that follows the save |
+| `plugin.on_mission_frame(function() … end)` | Called every frame in any battle or scene |
+| `plugin.on_mission_start(function() … end)` | Called before every battle or scene. Clear the agent numbers you kept here, because the next one starts counting again |
+| `plugin.on_load = function() … end` | Called after a save is loaded |
+| `plugin.on_setting = function(key, value) … end` | Called after the player changes a setting |
+| `plugin.provide(api)`, `plugin.use(id)` | Offer an interface to other plugins, use theirs |
+| `plugin.callback(f)` | When your interface receives a function from another plugin, wrap it with this before you store it |
+| `plugin.log(text, ...)` | Write to `lua/plugins.log`, with `%s` as in `string.format` |
+| `plugin.say(chinese, english, ...)` | Pick one according to the language of the game |
+| `plugin.folder` | Relative path of the plugin folder. Use `io.open` to read files you ship with it |
 
-每个插件有自己的全局变量，不会和别的插件互相改到。`dofile("other.lua")` 先在自己的文件夹里找。
+Each plugin has its own global variables, so plugins cannot change each other's. `dofile("other.lua")` looks in the plugin's own folder first.
 
-<a id="和别的插件共用钩子"></a>
-## 和别的插件共用钩子
+<a id="shared-hooks"></a>
+## Sharing hooks with other plugins
 
-WSE2 里每个脚本只有一个钩子位置，后登记的会顶掉先登记的。加载器在中间分发，所以照常写就行：
+In WSE2 each script has only one hook slot, and a later hook replaces an earlier one. The loader sits in the middle and passes calls on, so you write hooks as usual:
 
 ```lua
 game.hookScript(game.script.game_get_item_buy_price_factor, function(item, price)
@@ -96,26 +96,26 @@ game.hookScript(game.script.game_get_item_buy_price_factor, function(item, price
 end)
 ```
 
-- 几个插件挂同一个脚本时按加载顺序依次运行，前一个返回的新参数交给下一个。
-- 返回 `false` 会拦下脚本，后面的插件也看不到这次调用。加载器会在日志里写明是谁拦下的。能不拦就不拦。
-- `game.hookOperation` 同样共用，第一个给出结果的插件说了算。
-- `game.OnSave`、`game.OnWorldTrigger` 这类回调直接赋值，每个插件各有一份。
-- 一个插件出错不影响其他插件。同一个函数连续出错五次后停用整个插件，游戏里会提示。
+- When several plugins hook the same script, they run in load order. New arguments returned by one are passed to the next.
+- Returning `false` stops the script, and later plugins do not see the call either. The loader writes to the log who stopped it. Avoid stopping a script if you can.
+- `game.hookOperation` is shared the same way. The first plugin that gives a result decides.
+- Callbacks such as `game.OnSave` and `game.OnWorldTrigger` are assigned directly, and each plugin has its own.
+- An error in one plugin does not affect the others. After five errors in a row in the same function, the plugin is stopped and the game says so.
 
-<a id="跟着存档走的数据"></a>
-## 跟着存档走的数据
+<a id="save-data"></a>
+## Data that follows the save
 
 ```lua
 local data = plugin.data()
 data.kills = (data.kills or 0) + 1
 ```
 
-表里可以放数字、文字、布尔值和由它们组成的表。存档时自动写到模组的 `lua/plugin_data/saves/`，读档时换回来，新游戏从空表开始。玩家关掉插件再打开，数据还在。存档本身不会改动，所以去掉插件不影响存档。
+The table can hold numbers, strings, booleans and tables made of these. It is written to `lua/plugin_data/saves/` in the module when the game is saved and read back when the save is loaded. A new game starts with an empty table. The data is still there if the player turns the plugin off and on again. The save itself is not changed, so removing the plugin does not affect it.
 
-不要把 `plugin.data()` 的结果长期存在变量里，读档之后它会换成另一张表。
+Do not keep the result of `plugin.data()` in a variable for long. After a save is loaded it is a different table.
 
-<a id="设置"></a>
-## 设置
+<a id="settings"></a>
+## Settings
 
 ```lua
 settings = {
@@ -125,56 +125,56 @@ settings = {
 }
 ```
 
-默认值是数字的显示成滑块，有 `choices` 的显示成下拉框，布尔值显示成复选框。玩家在 F10 菜单里改了立刻生效，并且记住。每个模组各存一份。
+A numeric default is shown as a slider, a setting with `choices` as a drop-down list, and a boolean as a check box. Changes made in the F10 menu take effect at once and are remembered. Each module keeps its own copy.
 
-<a id="给别的插件用的接口"></a>
-## 给别的插件用的接口
+<a id="api"></a>
+## An interface for other plugins
 
 ```lua
--- 提供的一方
+-- the plugin that offers it
 plugin.provide({ version = 1, count = function() return plugin.data().count or 0 end })
 
--- 使用的一方，plugin.lua 里写 requires = { "kill_counter" }
+-- the plugin that uses it, with requires = { "kill_counter" } in its plugin.lua
 local counter = plugin.use("kill_counter")
 ```
 
-已经公开的函数，以后只增加，不改含义。非改不可时换一个新名字，并提高 `version`。
+Once functions are public, only add new ones and do not change what the existing ones mean. If you must change one, give it a new name and raise `version`.
 
-<a id="两种语言"></a>
-## 两种语言
+<a id="languages"></a>
+## Two languages
 
 ```lua
 game.display_message(plugin.spaced(plugin.say("还剩 %d 个敌人", "%d enemies left", count)))
 ```
 
-`plugin.spaced` 在汉字之间加空格。游戏的中文字库没有留字距，官方译文也是这样写的，不加会挤在一起。写进日志的文字不需要。只写一种语言也可以。
+`plugin.spaced` adds spaces between Chinese characters. The game's Chinese font has no letter spacing, so the official translation is written this way too, and without the spaces the characters crowd together. Text written to the log does not need it. A plugin can also use just one language.
 
-<a id="改完马上看"></a>
-## 改完马上看
+<a id="reload"></a>
+## See changes at once
 
-在 F10 菜单里选中插件，点「重新加载」，会重新运行 `plugin.lua` 和 `main.lua`，用到它的插件也一起重新运行，不用重启游戏。旧代码登记的钩子和触发器同时失效。`game.addPrsnt`、`game.addTrigger` 登记的东西由引擎保留到退出，反复重新加载几十次后重启一次。
+Select the plugin in the F10 menu and click "Reload". This runs `plugin.lua` and `main.lua` again, also for the plugins that use this one, without restarting the game. Hooks and triggers registered by the old code stop working at the same moment. The engine keeps what was registered with `game.addPrsnt` and `game.addTrigger` until you quit, so restart once after reloading a few dozen times.
 
-出错信息在模组的 `lua/plugins.log`，带文件名和行号。把 `rgl_config.ini` 里的 `bSuppressScriptErrors` 和 `bSuppressWarnings` 改成 `false`，引擎自己的报错也会显示出来。
+Errors are in `lua/plugins.log` in the module, with file names and line numbers. Set `bSuppressScriptErrors` and `bSuppressWarnings` to `false` in `rgl_config.ini` to see the engine's own errors too.
 
-<a id="容易出错的地方"></a>
-## 容易出错的地方
+<a id="pitfalls"></a>
+## Easy mistakes
 
-- **坐标的单位。** `game.pos` 里是米。位置命令的数值参数要除以 `game.set_fixed_point_multiplier` 设的倍数，建议在每个用到它的函数里先设成 1000。
-- **`game.preg[1]` 每次读出来都是一份副本。** 先放进变量，改完再写回去：`local pos = game.preg[1]; pos:move({ x = 1, y = 0, z = 0 }); game.preg[1] = pos`。
-- **能成立或不成立的命令**（`agent_is_alive`、`key_clicked` 等）返回布尔值，后面可能还跟着别的值。放进函数参数或表里时多加一层括号：`f((game.agent_is_alive(agent)))`。
-- **取值的命令**第一个参数写 0，结果从返回值拿：`local hp = game.store_agent_hit_points(0, agent, 1)`。
-- **编号不要写死。** 不同模组里同一件物品的编号不同，从 `../item_kinds1.txt` 这样的编译表按名称找，写法见 [plugins/creatures/main.lua](../plugins/creatures/main.lua) 开头。
-- **命令没有定义**（`undefined operation`）说明模组的 `lua/msfiles/header_operations.py` 里没有它，重新运行一次安装脚本会补上。
-- **只能写当前模组的 `lua` 文件夹。** 这是 WSE2 的限制。读可以读整个游戏目录。
-- **联机。** 引擎不会同步 Lua 做的事，除非自己用 `multiplayer_send_*` 发消息。没有测过联机的插件，请在开头用 `game.game_in_multiplayer_mode()` 判断后退出。
+- **Coordinate units.** A `game.pos` is in metres. Numeric arguments of position operations are divided by the factor set with `game.set_fixed_point_multiplier`. Set it to 1000 first in every function that uses them.
+- **`game.preg[1]` gives you a copy every time you read it.** Put it in a variable, change that and write it back: `local pos = game.preg[1]; pos:move({ x = 1, y = 0, z = 0 }); game.preg[1] = pos`.
+- **Operations that succeed or fail** (`agent_is_alive`, `key_clicked` and so on) return a boolean, which may be followed by other values. Add an extra pair of parentheses when you put one in function arguments or a table: `f((game.agent_is_alive(agent)))`.
+- **Operations that fetch a value** take 0 as the first argument and give the result as a return value: `local hp = game.store_agent_hit_points(0, agent, 1)`.
+- **Do not hard-code IDs.** The same item has different numbers in different modules. Look it up by name in compiled files such as `../item_kinds1.txt`, as at the top of [plugins/creatures/main.lua](../plugins/creatures/main.lua).
+- **`undefined operation`** means the module's `lua/msfiles/header_operations.py` does not have it. Run the install script again to add it.
+- **You can only write to the current module's `lua` folder.** This is a WSE2 limit. You can read the whole game folder.
+- **Multiplayer.** The engine does not sync anything Lua does unless you send messages yourself with `multiplayer_send_*`. A plugin that has not been tested in multiplayer should check `game.game_in_multiplayer_mode()` at the start and exit.
 
-<a id="发布前的检查清单"></a>
-## 发布前的检查清单
+<a id="checklist"></a>
+## Checklist before release
 
-- [ ] 文件夹名和 `id` 相同，`version` 提高了
-- [ ] 在 Native 和另一个模组里各玩过一场战斗，`plugins.log` 里没有报错
-- [ ] 存档、退出、读档之后数据还在
-- [ ] 关掉插件后旧存档能照常打开
-- [ ] 写明需要的 WSE2 版本，和别的插件一起开过
-- [ ] 用到的模型、贴图、声音写明作者和许可证。原版和其他模组里的文件不能放进来
-- [ ] README 里有一张截图和安装方法
+- [ ] The folder name matches the `id`, and `version` is raised
+- [ ] You played a battle in Native and in one other module, with no errors in `plugins.log`
+- [ ] The data is still there after saving, quitting and loading
+- [ ] Old saves open normally after the plugin is turned off
+- [ ] The required WSE2 version is stated, and you have run it together with other plugins
+- [ ] Authors and licences are listed for the models, textures and sounds you use. No files from the original game or from other modules
+- [ ] The README has a screenshot and install steps

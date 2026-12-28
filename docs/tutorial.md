@@ -1,31 +1,31 @@
-# 从一个模型到战场
+# From a model to the battlefield
 
-[README](../README.md) · [安装](install.md) · **教程** · [写插件](writing-plugins.md) · [English](en/tutorial.md)
+[README](../README.md) · [Install](install.md) · **Tutorial** · [Write a plugin](writing-plugins.md) · [中文](zh-CN/tutorial.md)
 
-把一个公开的狐狸模型做成能走能跑、能骑、会咬人的生物。全程不用原版骨架，也不用手改文本文件。照着做一遍大约需要这些东西：
+This turns a public fox model into a creature that walks, runs, carries a rider and bites. It uses no skeleton from the original game, and you do not edit any game text file by hand. You need:
 
 | | |
 |---|---|
-| 游戏 | 装好 WSE2 的战团 |
-| 插件加载器 | 按[安装说明](install.md)装到一个模组里 |
-| [oh-my-openbrf](https://github.com/zhangzhao-gg/openbrf_studio) | 导入模型的工具。发布版还没有「导入带骨骼的模型」，要[自己编译](#build-editor) |
-| 模型 | [Fox.glb](https://github.com/KhronosGroup/glTF-Sample-Assets/raw/main/Models/Fox/glTF-Binary/Fox.glb)，160 KB，可以自由使用和分发，需要署名 |
+| Game | Warband with WSE2 installed |
+| Plugin loader | Installed into a module, see [Install](install.md) |
+| [oh-my-openbrf](https://github.com/zhangzhao-gg/openbrf_studio) | The tool that imports the model. Its releases do not have "Import rigged model…" yet, so [build it yourself](#build-editor) |
+| Model | [Fox.glb](https://github.com/KhronosGroup/glTF-Sample-Assets/raw/main/Models/Fox/glTF-Binary/Fox.glb), 160 KB, free to use and share with attribution |
 
-- [准备 oh-my-openbrf](#build-editor)
-- [1. 复制一份模组](#step-1)
-- [2. 导入模型](#step-2)
-- [3. 检查导入结果](#step-3)
-- [4. 进游戏看](#step-4)
-- [5. 切出攻击动作](#step-5)
-- [6. 让它咬人](#step-6)
-- [7. 调受击范围](#step-7)
-- [换成自己的模型](#own-model)
-- [常见问题](#faq)
+- [Get oh-my-openbrf ready](#build-editor)
+- [1. Copy a module](#step-1)
+- [2. Import the model](#step-2)
+- [3. Check the result](#step-3)
+- [4. See it in the game](#step-4)
+- [5. Cut an attack action](#step-5)
+- [6. Make it bite](#step-6)
+- [7. Adjust the hit capsules](#step-7)
+- [Use your own model](#own-model)
+- [Common problems](#faq)
 
 <a id="build-editor"></a>
-## 准备 oh-my-openbrf
+## Get oh-my-openbrf ready
 
-「⋯」→「编辑与迁移」里有「导入带骨骼的模型…」的版本就能用，直接看第 1 步。没有的话，导入功能在 [PR 10](https://github.com/zhangzhao-gg/openbrf_studio/pull/10) 里，用 [Rust](https://rustup.rs) 编译这个分支：
+If "⋯" → "Edit and transfer" has "Import rigged model…", your version works and you can go to step 1. If not, the import is in [pull request 10](https://github.com/zhangzhao-gg/openbrf_studio/pull/10). Build that branch with [Rust](https://rustup.rs):
 
 ```powershell
 git clone -b rig-import https://github.com/zhangzhao-gg/openbrf_studio
@@ -33,75 +33,75 @@ cd openbrf_studio
 cargo build --release --locked
 ```
 
-程序是 `target\release\openbrf-studio.exe`，双击打开窗口，加参数就是命令行。
+The program is `target\release\openbrf-studio.exe`. Double-click it for the window, or add arguments to use it as a command-line tool.
 
 <a id="step-1"></a>
-## 1. 复制一份模组
+## 1. Copy a module
 
-不要在正在玩的模组上试。在 `Modules` 里把 `Native` 复制成 `FoxTest`，或用 oh-my-openbrf 的「复制这个 MOD…」。然后把加载器装到这个模组：
+Do not try this on a module you are playing. In `Modules`, copy `Native` to `FoxTest`, or use "Copy this mod…" in oh-my-openbrf. Then install the loader into that module:
 
 ```powershell
 .\install.cmd 'D:\Games\MountBlade Warband' FoxTest
 ```
 
 <a id="step-2"></a>
-## 2. 导入模型
+## 2. Import the model
 
-1. 用 oh-my-openbrf 打开 `Modules\FoxTest`。
-2. 把 `Fox.glb` 拖进窗口。
-3. 名称填 `fox`，高度填 `1.2`（米）。
-4. 勾选「登记成种族」。想骑它的话，「坐骑」选 `itm_saddle_horse`，速度、血量等属性会从这匹马复制。
-5. 点「预览变更」，再点「确认并保存」。
+1. Open `Modules\FoxTest` in oh-my-openbrf.
+2. Drag `Fox.glb` into the window.
+3. Enter `fox` as the name and `1.2` as the height (metres).
+4. Check "Register as race". If you want to ride it, pick `itm_saddle_horse` under "Mount". Speed, hit points and other stats are copied from that horse.
+5. Click "Preview changes", then "Confirm and save".
 
-![导入对话框](images/import.png)
+![The import dialog](images/import.png)
 
-命令行做同样的事，第一条只看结果，第二条带上返回的 `token` 才写入：
+The command line does the same. The first command only shows the result. The second one writes it, using the `token` the first one returned:
 
 ```sh
 openbrf-studio --module "$MOD" --game "$GAME" --json import Fox.glb --name fox --height 1.2 --race --mount itm_saddle_horse
 openbrf-studio --module "$MOD" --game "$GAME" --json import Fox.glb --name fox --height 1.2 --race --mount itm_saddle_horse --apply "<token>"
 ```
 
-写入前每个文件都有备份，选一次「撤销资源操作…」全部还原。
+Every file is backed up before it is written, and one "Undo asset change…" restores them all.
 
 <a id="step-3"></a>
-## 3. 检查导入结果
+## 3. Check the result
 
-对话框下半部分写着每段动画的情况，改了设置立刻重新检查。主要看两项：
+The lower part of the dialog describes each animation and is checked again whenever you change a setting. Look at two things:
 
-- **皮肤误差**：战团的骨头只能转动，不能伸缩和平移。原动画里用到伸缩的部分会有误差，这里写着最多差几厘米。狐狸是 0。
-- **朝向**：模型要面朝前方。提示还要转多少度时，把那个数填进「转动角度」。
+- **Skin error**: bones in Warband can only rotate. They cannot stretch or move. Where the original animation uses stretching, there is some error, and this shows the largest difference in centimetres. For the fox it is 0.
+- **Facing**: the model has to face forward. If the dialog says how many more degrees to turn, enter that number under "Turn".
 
-保存后停在新模型上。点「动作」播放，按 B 显示骨架。
+After saving, the new model is shown. Click "Actions" to play them, and press B to show the skeleton.
 
 <a id="step-4"></a>
-## 4. 进游戏看
+## 4. See it in the game
 
-现在还没有哪个兵种是狐狸。最快的办法是用现成的示例插件：把 [examples/fox_friend](../examples/fox_friend) 整个文件夹复制到游戏的 `plugins` 里。
+No troop is a fox yet. The quickest way is the ready-made example plugin: copy the whole [examples/fox_friend](../examples/fox_friend) folder into the game's `plugins` folder.
 
-启动 WSE2，选 `FoxTest`，随便进一场战斗，按 K，一只狐狸会出现在身边，跟着你跑。
+Start WSE2, choose `FoxTest`, enter any battle and press K. A fox appears next to you and follows you.
 
-![战场上的狐狸](images/fox.jpg)
+![The fox on the battlefield](images/fox.jpg)
 
-按 L 叫来一只可以骑的，走过去按 F 骑上。在战役里它是一件普通的坐骑物品，内部编号 `itm_fox`。
+Press L to call one you can ride. Walk up to it and press F to mount. In a campaign it is an ordinary mount item with the ID `itm_fox`.
 
 <a id="step-5"></a>
-## 5. 切出攻击动作
+## 5. Cut an attack action
 
-先退出游戏，动作表只在启动时读取。
+Quit the game first, because actions are only read when it starts.
 
-`Fox.glb` 里有三段动画：Survey（张望）、Walk、Run。没有专门的攻击，从张望里截一段低头的动作来用。
+`Fox.glb` has three animations: Survey (looking around), Walk and Run. There is no attack, so cut the part of Survey where the fox lowers its head.
 
-1. 在 oh-my-openbrf 里选中 `fox`，点「动作」，选 `fox_survey`，再点「编辑动作」。
-2. 拖动时间轴两端的圆点，留下第 10 到 30 帧，时长填 `0.6` 秒。
-3. 停在第 20 帧，添加事件，名称填 `bite`。
-4. 「存成新动作」填 `fox_bite`，再点「预览变更」和「确认并保存」。
+1. In oh-my-openbrf, select `fox`, click "Actions", choose `fox_survey`, then click "Edit action".
+2. Drag the dots at both ends of the timeline to keep frames 10 to 30. Set "Seconds" to `0.6`.
+3. Stop at frame 20, add an event and name it `bite`.
+4. Under "Save as new action", enter `fox_bite`, then click "Preview changes" and "Confirm and save".
 
-名称里的 `bite` 说明它是攻击：只播一遍，播完回到站或走。
+The word `bite` in the name marks it as an attack: it plays once and then returns to standing or walking.
 
-![时间轴](images/timeline.png)
+![The timeline](images/timeline.png)
 
-也可以写成设置文件，以后重新导入时一起带上，存成 `fox.json`：
+You can also write this in a settings file, so it is applied again the next time you import. Save it as `fox.json`:
 
 ```json
 {
@@ -122,12 +122,12 @@ openbrf-studio --module "$MOD" --game "$GAME" --json import Fox.glb --name fox -
 openbrf-studio --module "$MOD" --game "$GAME" --json import Fox.glb --name fox --settings fox.json --replace
 ```
 
-`--replace` 在原位更新，种族、物品和已有动作的编号都不变，旧存档照常能用。
+`--replace` updates the model in place. The numbers of the race, the item and the existing actions stay the same, so old saves keep working.
 
 <a id="step-6"></a>
-## 6. 让它咬人
+## 6. Make it bite
 
-在 `plugins\fox_friend\main.lua` 里找到 `creatures.strike`，把动作换成刚切出来的：
+Find `creatures.strike` in `plugins\fox_friend\main.lua` and switch to the action you just cut:
 
 ```lua
 creatures.strike(fox, {
@@ -136,7 +136,7 @@ creatures.strike(fox, {
 })
 ```
 
-`bones` 是用来打人的骨头，`from` 到 `to` 是动作进行到哪一段才算数。再加一个声音：
+`bones` are the bones that do the hitting. `from` and `to` set the part of the action during which hits count. Then add a sound:
 
 ```lua
 creatures.on("fox", "bite", function(agent)
@@ -144,38 +144,38 @@ creatures.on("fox", "bite", function(agent)
 end)
 ```
 
-启动游戏，进战斗按 K，走到敌人旁边看它咬。以后只改这个文件时不用重启：按 F10，选「狐狸同伴」，点「重新加载」。
+Start the game, press K in a battle and walk up to an enemy to see it bite. From now on you do not need to restart when you change only this file: press F10, select "Fox friend" and click "Reload".
 
 <a id="step-7"></a>
-## 7. 调受击范围
+## 7. Adjust the hit capsules
 
-每根骨头的受击范围是一个胶囊，导入时按皮肤自动生成。选中 `fox` 按 B，点一根骨头就能看到它的胶囊，拖动圆点调整，或直接填数。尾巴这类不想被打中的部位可以去掉。
+Each bone is hit through a capsule, which the import builds from the skin. Select `fox`, press B and click a bone to see its capsule. Drag the dots to adjust it, or type the numbers. You can remove the capsule from parts that should not be hit, such as the tail.
 
-![受击范围](images/capsules.png)
+![Hit capsules](images/capsules.png)
 
-引擎自己的刀剑弓箭按这个范围判定，`creatures.strike` 打到别的生物时也用它。
+The engine's own swords and arrows use these capsules, and so does `creatures.strike` when it hits another creature.
 
 <a id="own-model"></a>
-## 换成自己的模型
+## Use your own model
 
-- **格式**：GLB 最省事，贴图和动画都在一个文件里。FBX、glTF、SMD 也可以。Blender 导出 glTF 时选「glTF 二进制 (.glb)」，勾上动画。
-- **面数**：战场上会同时出现很多个，几千到一万个三角面比较合适。
-- **骨头**：最多 64 根。超过时打开「合并多余骨骼」，会从手指这类影响最小的末端开始合并。
-- **控制骨骼**：用 IK 做的动画可以直接导入，控制骨会自动去掉，只留下带动皮肤的骨头。
-- **走路动画**：原地走的最好。会往前移动的，打开「去掉前进」，由游戏来移动。
-- **人形**：头和双手按骨头名称自动认出，用来戴头盔、拿武器。名称太特别时在导入页里指定。
-- **坦克、投石机、机关**：选「拆成零件」，每个零件有自己的碰撞，用 [machines](machines.md) 控制。
-- **许可证**：发布前确认模型和动画允许再分发。Mixamo 的不能单独分发。
+- **Format**: GLB is the easiest, because textures and animations are in one file. FBX, glTF and SMD also work. When you export glTF from Blender, choose "glTF Binary (.glb)" and include animations.
+- **Polygon count**: many of them can be on the battlefield at once, so a few thousand to ten thousand triangles is a good size.
+- **Bones**: 64 at most. If there are more, turn on "Merge extra bones". It starts merging at the tips with the least effect, such as fingers.
+- **Control bones**: animations made with IK import directly. Control bones are removed, and only the bones that move the skin are kept.
+- **Walk animations**: walking on the spot is best. If the animation moves forward, turn on "Remove travel" and let the game move the character.
+- **Humanoids**: the head and both hands are recognised by bone name and are used for helmets and weapons. If the names are unusual, pick them in the import dialog.
+- **Tanks, catapults and traps**: choose "Split into parts". Every part then has its own collision, and you control it with [machines](machines.md).
+- **Licence**: before you publish, check that the model and its animations may be redistributed. Mixamo assets may not be distributed on their own.
 
 <a id="faq"></a>
-## 常见问题
+## Common problems
 
-**一进战斗游戏就退出，提示 `Incorrect skeleton type for anim`。** 多半是 creatures 插件没有运行，按 F10 看它是不是红色的，点开看原因。
+**The game quits as soon as a battle starts, with `Incorrect skeleton type for anim`.** Usually the creatures plugin is not running: press F10, see whether it is red, and click it to read why.
 
-**狐狸躺着、背对着，或者太大。** 用同一个名称重新导入，改「转动角度」和「高度」。
+**The fox lies on its side, faces backwards or is too big.** Import again under the same name and change "Turn" and "Height".
 
-**模型是全白或发光的。** 贴图没有找到。GLB 自带贴图；FBX 要把贴图放在同一个文件夹里。
+**The model is all white or glows.** The texture was not found. GLB carries its textures. For FBX, put the textures in the same folder.
 
-**脚在地上滑。** 走或跑的动作写了固定时长才会这样。重新导入时去掉这两个动作的 `seconds`，步子就会跟着移动速度。
+**The feet slide on the ground.** This happens when the walk or run action has a fixed length. Import again without `seconds` for these two actions, and the steps follow the movement speed.
 
-**动作一卡一卡的。** 循环动作的首尾姿势不同。在时间轴上把区间缩到首尾相同的一段。
+**The action stutters.** The first and last pose of a looping action differ. Shorten the range on the timeline to a stretch that starts and ends in the same pose.

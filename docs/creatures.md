@@ -1,61 +1,61 @@
-# creatures：外来骨架的生物
+# creatures: creatures with their own skeletons
 
-[写插件](writing-plugins.md) · **creatures** · [machines](machines.md) · [prop_rigs](prop-rigs.md) · [English](en/creatures.md)
+[Write a plugin](writing-plugins.md) · **creatures** · [machines](machines.md) · [prop_rigs](prop-rigs.md) · [中文](zh-CN/creatures.md)
 
-让 oh-my-openbrf 导入的生物在游戏里活动。装好以后不用写代码：用这个种族的兵种、这匹坐骑一出现在场景里，就会用自己的动作站、走、跑、攻击、受击和死亡，由引擎的 AI 指挥。用嘴或爪子打人、做双人动作时，在自己的插件里调用下面的函数。
+Makes creatures imported with oh-my-openbrf work in the game. Once it is installed you need no code: as soon as a troop of that race, or that mount, appears in a scene, it stands, walks, runs, attacks, takes hits and dies with its own actions, directed by the AI of the engine. For bites and claws, or a paired animation with a person, call the functions below from your own plugin.
 
 ```lua
--- plugin.lua 里写 requires = { creatures = ">=1.0" }
+-- with requires = { creatures = ">=1.0" } in plugin.lua
 local creatures = plugin.use("creatures")
 ```
 
-`agent` 是引擎的 agent 编号。名称都以导入时的为准，列在模组的 `lua/creatures/<名称>.lua` 里。
+`agent` is the engine's agent number. All names are the ones given at import, listed in `lua/creatures/<name>.lua` in the module.
 
-## 让它出现在战场上
+## Put one on the battlefield
 
-临时叫一只：
+To call a single one:
 
 ```lua
 game.set_spawn_position(61)
-local fox = creatures.spawn("fox", troop)   -- 借用 troop 这个兵种的生命、属性和装备
+local fox = creatures.spawn("fox", troop)   -- borrows the hit points, stats and equipment of this troop
 ```
 
-让一个兵种一直是这种生物，在进战场以前改一次它的种族，它就会随部队出现：
+To make a troop this creature for good, change its race once before the battle. It then appears with its party:
 
 ```lua
 game.troop_set_type(troop, creatures.card("ogre").race)
 ```
 
-换装备时引擎按兵种现在的种族重建外形。`spawn` 借用完兵种会把种族改回去，所以它生成的生物不要再换装备，否则身体会变成一团拉长的面片。要换装备的生物，按上面的办法单独给一个兵种。
+When equipment changes, the engine rebuilds the body from the current race of the troop. `spawn` gives the troop its old race back, so do not change the equipment of a creature it made, or the body turns into stretched faces. Give creatures that change equipment a troop of their own, as shown above.
 
-- 生物的兵种不能骑着马上场，引擎会报错退出，所以插件会拿掉它的马。玩家和同伴的马放回玩家的行囊。上场以后可以用 `agent_set_horse` 让它骑上，这时它用站立的动作。
-- 盔甲、靴子和手套按人的骨架制作，套在别的骨架上会扭成一团，插件会在它出现时脱掉。武器、盾牌和头盔照常使用。不想脱时在菜单里关掉「脱掉人的盔甲、靴子和手套」。
+- A troop of creatures cannot spawn on a horse, the engine would quit with an error. The plugin takes the horse away. Horses of the player and of companions go to the player's inventory. Once they are on the field, `agent_set_horse` can put them on one, and they keep their standing action.
+- Body armour, boots and gloves are made for the human skeleton and get twisted on any other, so the plugin takes them off at spawn. Weapons, shields and helmets work as usual. To keep the armour on, turn off "Take off human armour, boots and gloves" in the menu.
 
-## 查询
+## Queries
 
-| 函数 | 返回 |
+| Function | Returns |
 |---|---|
-| `list()` | 全部生物的名称 |
-| `card(name)` | 说明文件的内容：`race`、`mount`、`bones`、`actions`、`uses` |
-| `kind(agent)` | 这个 agent 是哪种生物，普通人和马返回 `nil` |
-| `playing(agent, channel)` | 正在播放的动作名和进度（0～1） |
-| `bone(agent, bone)` | 骨骼在场景里的位置和朝向，一个 `game.pos`。`bone` 可以是名称或编号，普通人用编号 |
-| `capsules(agent)` | 全部受击胶囊，每个有 `id`、`from`、`to`、`radius` |
+| `list()` | The names of all creatures |
+| `card(name)` | The contents of the card: `race`, `mount`, `bones`, `actions`, `uses` |
+| `kind(agent)` | Which creature this agent is, `nil` for ordinary people and horses |
+| `playing(agent, channel)` | The name of the action being played and its progress (0 to 1) |
+| `bone(agent, bone)` | The position and rotation of a bone in the scene, as a `game.pos`. `bone` can be a name or a number. Use a number for ordinary people |
+| `capsules(agent)` | All hit capsules, each with `id`, `from`, `to`, `radius` |
 
-## 动作
+## Actions
 
-`play(agent, action, channel)` 播放一个动作。`channel` 不写时是 0，全身一起动；人形生物的 1 号通道只动上半身。
+`play(agent, action, channel)` plays an action. `channel` defaults to 0, which moves the whole body. On humanoid creatures, channel 1 moves only the upper body.
 
-- 攻击、受击这类只播一遍的动作，播完自己回到站或走。
-- 站、走、跑和其他循环动作会一直播放，直到换动作或调用 `rest`。循环动作里除了站和走跑，播放时人物停在原地。
+- Actions that play once, such as attacks, return to standing or walking by themselves.
+- Stand, walk, run and other looping actions go on until you play something else or call `rest`. During looping actions other than stand, walk and run, the creature stays where it is.
 
-`rest(agent)` 停下指定的动作，重新由引擎按它在站还是在走来选。
+`rest(agent)` stops the action you asked for. The engine chooses again, depending on whether the creature stands or moves.
 
-`face(agent, shape)` 换成模型文件里的一种表情，不写 `shape` 恢复原样。表情和动作可以同时播放。
+`face(agent, shape)` switches to one of the facial shapes in the model file. Leave out `shape` to restore the original face. A facial shape and an action can play at the same time.
 
-`dress(agent, name)` 换上这种生物的动作。插件会在生成时自动调用，只有自己接管生成过程时才需要。
+`dress(agent, name)` gives the agent the actions of this creature. The plugin calls it at spawn. You only need it if you take over spawning yourself.
 
-## 事件
+## Events
 
 ```lua
 creatures.on("fox", "bite", function(agent, action)
@@ -63,65 +63,65 @@ creatures.on("fox", "bite", function(agent, action)
 end)
 ```
 
-第二个参数是导入设置里写的事件名，或这三种现成的事件：`动作名:start`、`动作名:loop`（每循环一遍）、`动作名:end`。
+The second argument is an event name written in the import settings, or one of these three ready-made events: `action_name:start`, `action_name:loop` (once per loop) and `action_name:end`.
 
-## 攻击
+## Attacks
 
-拿武器或用拳头的人形不用写代码。引擎的 AI 和玩家的攻击键会直接用它的攻击动作出手，武器的伤害、距离和速度照原版计算。没有攻击动作的生物不会出手。
+Humanoids that use weapons or fists need no code. The AI of the engine and the attack button of the player use the attack action directly, and the damage, range and speed of the weapon follow the original rules. A creature without an attack action does not attack.
 
-用嘴、爪子、尾巴打人的，引擎不知道该看哪根骨头，要说明一次：
+For bites, claws and tails, the engine does not know which bone to look at, so describe it once:
 
 ```lua
 creatures.fight("wolf", {
 	action = "wolf_bite", bones = { "Head", "Jaw" },
 	from = 0.2, to = 0.6, damage = 35,
-	reach = 2,       -- 离敌人多近才出手，单位米
-	every = 1.5,     -- 两次攻击隔几秒
+	reach = 2,       -- how close an enemy has to be, in metres
+	every = 1.5,     -- seconds between two attacks
 })
 ```
 
-以后引擎替它出手、玩家按攻击键时，都按这几根骨头判定，引擎按拳头和近战武器算的那份伤害不再计算，射箭、投掷和坐骑冲撞照旧。敌人走进 `reach` 时它也会自己出手，玩家操纵的除外。可以给一个列表，每次随便挑一种。写 `weapon = true` 时手里的武器也算进判定，没有写 `damage` 时伤害取武器的。
+From then on these bones decide who is hit, both when the engine strikes for it and when the player presses the attack button, and the damage the engine itself deals with fists and melee weapons no longer counts. Bows, thrown weapons and charging mounts work as before. The creature also strikes by itself when an enemy comes within `reach`, unless a player controls it. You can pass a list, and one is picked at random each time. With `weapon = true`, the weapon in the hand counts too. Its own damage is used unless you give `damage`.
 
-要自己决定什么时候打，用 `strike`：
+To decide yourself when to attack, use `strike`:
 
 ```lua
 creatures.strike(wolf, {
 	action = "wolf_bite",
-	bones = { "Head", "Jaw" },   -- 用哪几根骨骼打人
-	from = 0.2, to = 0.6,        -- 动作进行到哪一段才算数
+	bones = { "Head", "Jaw" },   -- the bones that do the hitting
+	from = 0.2, to = 0.6,        -- the part of the action during which hits count
 	damage = 35,
-	weapon = false,              -- 为真时手里的武器也算
-	radius = 0.1,                -- 加粗多少米，不写是 0
-	hit = function(victim, bone, at) return 50 end,   -- 可以不写。返回数字改伤害，返回 0 表示只碰到
+	weapon = false,              -- true: the weapon in the hand counts too
+	radius = 0.1,                -- extra thickness in metres, 0 if left out
+	hit = function(victim, bone, at) return 50 end,   -- optional. Return a number to change the damage, 0 for a touch only
 })
 ```
 
-同一次攻击里每人只挨一次。伤害经过护甲计算，所以重甲兵可能一点不掉血。默认只打敌人，`any = true` 时也打自己人。`item` 写物品编号时，击杀记录里显示这件武器。`channel` 指定放在哪个通道，人形生物默认 1，可以边走边打，其他生物默认 0。
+One attack hits each target only once. Damage goes through the armour calculation, so a heavily armoured soldier may lose no hit points. By default only enemies are hit. With `any = true`, your own side is hit too. If `item` is an item number, the kill message shows that weapon. `channel` sets the channel to use. Humanoid creatures default to 1, so they can attack while walking. Other creatures default to 0.
 
-| 函数 | 作用 |
+| Function | What it does |
 |---|---|
-| `touch(agent, bones, options)` | 这几根骨骼此刻碰到谁。返回 agent、对方的骨骼编号和位置，没有碰到返回 `nil`。`options` 有 `radius`、`any` 和 `skip`（不再算的 agent 集合） |
-| `set_hit(agent, bone, on)` | 关掉或打开一根骨骼的受击，影响这个插件和 prop_rigs 的全部命中判定，不影响引擎自己的武器 |
-| `reach(spans, options)` | 任意几个胶囊碰到谁，`spans` 用 `span(pos, bone)` 算出。陷阱、落石这类没有 agent 的东西用它 |
+| `touch(agent, bones, options)` | Who these bones are touching right now. Returns the agent, the number of their bone and the position, or `nil` if nothing is touched. `options` has `radius`, `any` and `skip` (a set of agents to ignore) |
+| `set_hit(agent, bone, on)` | Turns hits on a bone off or on. It affects every hit test of this plugin and prop_rigs, not the engine's own weapons |
+| `reach(spans, options)` | Who any set of capsules is touching. Build `spans` with `span(pos, bone)`. Use it for things that have no agent, such as traps and falling rocks |
 
-引擎自己的刀剑弓箭打外来生物不需要任何代码，按导入时生成的受击范围计算。
+The engine's own swords and arrows need no code to hit these creatures. They use the hit capsules built at import.
 
-## 双人动作
+## Paired animations
 
 ```lua
 creatures.pair(attacker, victim, {
 	actions = { "ogre_grab", "ogre_grabbed" },
-	offset = { 0, 1.2, 0 },   -- 第二个人在第一个人的哪里：右、前、上，单位米
-	turn = 180,               -- 第二个人转多少度，180 是面对面
+	offset = { 0, 1.2, 0 },   -- where the second one is relative to the first: right, forward, up, in metres
+	turn = 180,               -- how far the second one is turned in degrees, 180 is face to face
 	seconds = 2.5,
 	done = function() end,
 })
 ```
 
-期间两人都固定在原地，不受移动和碰撞影响。动作可以是外来生物的，也可以是原版动作名，例如处决时被处决的一方是普通士兵。
+While it plays, both are held in place and are not affected by movement or collisions. The actions can belong to imported creatures or be action names from the original game, for example when the victim of an execution is an ordinary soldier.
 
-## 自动换动作
+## Automatic action replacement
 
-引擎让外来骨架播放原版动作会直接报错退出，所以生物一生成，插件就把原版动作全部换成它自己的。换成哪一个由说明文件的 `uses` 决定：`stand`、`walk`、`run`、`jump`、`attack`、`hit`、`death`。导入时没有写的，按动作名里的英文词猜；完全没有对应动作时用最接近的一种代替。
+The engine quits with an error if a custom skeleton plays an action from the original game. So as soon as a creature spawns, the plugin replaces all the original actions with the creature's own. The `uses` entry of the card decides which one replaces which: `stand`, `walk`, `run`, `jump`, `attack`, `hit`, `death`. Entries not set at import are guessed from the English words in the action names. If there is no matching action at all, the closest one is used.
 
-在插件菜单里关掉「生成时自动换上自己的动作」后，要由你的插件在生成的同一刻调用 `dress`，晚一帧游戏就会退出。
+If you turn off "Use own actions as soon as one spawns" in the plugin menu, your plugin has to call `dress` at the moment of spawning. One frame later the game quits.

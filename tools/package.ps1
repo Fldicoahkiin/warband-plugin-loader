@@ -15,7 +15,7 @@ $stage = Join-Path ([IO.Path]::GetTempPath()) ([guid]::NewGuid().ToString('n'))
 try {
     $target = "$stage\$name"
     New-Item -ItemType Directory $target, "$target\tools", "$root\dist" -Force | Out-Null
-    foreach ($item in 'install.cmd', 'README.md', 'README.en.md', 'LICENSE', 'loader', 'plugins', 'dll', 'examples', 'docs') { Copy-Item "$root\$item" $target -Recurse }
+    foreach ($item in 'install.cmd', 'README.md', 'README.zh-CN.md', 'LICENSE', 'loader', 'plugins', 'dll', 'examples', 'docs') { Copy-Item "$root\$item" $target -Recurse }
     Copy-Item "$root\tools\install.ps1", "$root\tools\header_operations.py" "$target\tools"
     New-Item -ItemType Directory "$target\native\include" -Force | Out-Null
     Copy-Item "$root\native\include\plugin_host.h" "$target\native\include"

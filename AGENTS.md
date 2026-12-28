@@ -32,4 +32,4 @@ A plugin system for Mount & Blade: Warband with WSE2. A Lua loader that lets sev
 - Public Lua functions and `PluginHost` members are only added, never changed in meaning.
 - PowerShell scripts are UTF-8 with a BOM; Windows PowerShell 5 misreads Chinese text without it.
 - Never commit files of the game, WSE2 or other modules, or models whose licence forbids redistribution. `tools/header_operations.py` is a plain list of names and numbers.
-- `README.md` and `README.en.md` say the same thing, as do the pages under `docs/` and `docs/en/`; change both.
+- English is the default language of the repository. Every page has a Chinese translation: `README.zh-CN.md`, `CONTRIBUTING.zh-CN.md` and `docs/zh-CN/`. They say the same thing and share their anchors; change both.

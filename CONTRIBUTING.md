@@ -1,46 +1,48 @@
-# 参与 / Contributing
+# Contributing
 
-不会写代码也能帮上忙。Issues and pull requests are welcome in Chinese or English.
+**English** · [中文](CONTRIBUTING.zh-CN.md)
 
-## 能做什么
+You can help without writing code. Issues and pull requests are welcome in English or Chinese.
 
-| 你会 | 可以做 | 怎么交 |
+## What you can do
+
+| You know | You can do | How to hand it in |
 |---|---|---|
-| 建模、做动画 | 能自由分发的怪物、动物、机械模型 | 开 issue 附上文件和许可证，或做成示例插件提 PR |
-| 玩模组 | 在你的 WSE2 版本和模组上试，告诉我们结果 | [实测结果表](https://github.com/Fldicoahkiin/warband-plugin-loader/issues/new?template=tested.yml) |
-| 英文或其他语言 | 改进译文，增加语言 | PR |
-| Lua | 写插件，改进自带插件 | PR，或自己开仓库，在 issue 里告诉我们 |
-| C++ | DLL 插件，适配新的 WSE2 | PR |
+| Modelling, animation | Models of monsters, animals and machines that may be redistributed freely | Open an issue with the file and its licence, or make an example plugin and send a PR |
+| Playing modules | Try it with your WSE2 version and modules and tell us how it went | [Test result form](https://github.com/Fldicoahkiin/warband-plugin-loader/issues/new?template=tested.yml) |
+| English, Chinese or another language | Improve the translation, add a language | PR |
+| Lua | Write plugins, improve the ones that come with the loader | PR, or your own repository and an issue that points to it |
+| C++ | DLL plugins, support for new WSE2 versions | PR |
 
-反馈问题请用[问题表](https://github.com/Fldicoahkiin/warband-plugin-loader/issues/new?template=bug.yml)，并附上 F10 菜单里导出的报告。
+Report problems with the [bug form](https://github.com/Fldicoahkiin/warband-plugin-loader/issues/new?template=bug.yml) and attach the report exported from the F10 menu.
 
-<a id="新手小任务"></a>
-## 新手小任务
+<a id="starter-tasks"></a>
+## Starter tasks
 
-这些任务互相独立，不需要先看懂整个项目。动手前在 issue 里说一声，免得两个人做同一件事。
+These tasks do not depend on each other, and none needs the whole project understood first. Say in an issue that you are starting one, so that two people do not do the same.
 
-- 在 WSE2 1.1.5.7 以前的版本上跑 `menu` 和 `race` 用例，填进[版本实测表](docs/engine.md#版本实测表)。
-- 在一个大模组里装上加载器玩一小时，记下菜单和日志里不对的地方。
-- 给 `creatures` 的动作名猜测增加词汇（`plugins/creatures/main.lua` 里的 `HINTS`），例如其他建模软件常用的动作名。
-- 菜单里插件很多时加一个搜索框。
-- 用 `prop_rigs` 做一面会飘的旗子或一扇门，放进 `examples/`。
-- 给 `creatures` 加一个选项：攻击命中时播放声音。
-- 把文档译成你的语言。
+- Run the cases `menu` and `race` on WSE2 versions before 1.1.5.7 and fill in the [tested versions table](docs/engine.md#versions).
+- Play a large module with the loader for an hour and note what is wrong in the menu and the log.
+- Add words to the action names that `creatures` guesses (`HINTS` in `plugins/creatures/main.lua`), such as the names other modelling programs use.
+- Add a search box to the menu for people with many plugins.
+- Make a waving flag or a door with `prop_rigs` and put it into `examples/`.
+- Give `creatures` a setting that plays a sound when an attack hits.
+- Translate the documentation into your language.
 
-## 提 PR
+## Sending a PR
 
-1. 从 `main` 开分支。一次只改一件事。
-2. 跑[离线测试](docs/development.md#测试)。改了和引擎有关的部分，在真实游戏里试过，写明 WSE2 版本、架构和模组。
-3. 修 bug 时加一个原来会失败的测试。
-4. 改了功能就在同一个 PR 里改文档。
-5. 提交说明用英文，以 `feat:`、`fix:`、`docs:`、`test:` 开头。
+1. Branch from `main`. Change one thing at a time.
+2. Run the [offline tests](docs/development.md#tests). Try engine-related changes in the real game and name the WSE2 version, the architecture and the module.
+3. A bug fix comes with a test that failed before it.
+4. A change of behaviour changes the documentation in the same PR.
+5. Commit messages are in English and start with `feat:`, `fix:`, `docs:` or `test:`.
 
-代码约定见[开发](docs/development.md#约定)。
+Code conventions are in [Development](docs/development.md#conventions).
 
-## 不能放进来的东西
+## What cannot go in
 
-- 原版战团、WSE2、其他模组的文件，包括从里面提取的模型、贴图、声音和反编译的代码。
-- 没有写明许可证，或许可证不允许再分发的素材。Mixamo 的模型和动作不能单独分发。
-- 从 GPL 项目复制的代码。看它的做法、自己重写可以。
+- Files of the original game, WSE2 or other modules, including models, textures and sounds taken from them, and decompiled code.
+- Material without a stated licence, or with one that forbids redistribution. Models and animations from Mixamo may not be distributed on their own.
+- Code copied from GPL projects. Reading how they do it and writing your own is fine.
 
-提交即表示同意以 [MIT](LICENSE) 发布代码；素材按你写明的许可证发布。
+By sending a contribution you agree to publish the code under the [MIT licence](LICENSE). Material is published under the licence you state for it.

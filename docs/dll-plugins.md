@@ -1,10 +1,10 @@
-# DLL 插件
+# DLL plugins
 
-[写插件](writing-plugins.md) · **DLL 插件** · [引擎能力](engine.md) · [English](en/dll-plugins.md)
+[Write a plugin](writing-plugins.md) · **DLL plugins** · [What the engine can do](engine.md) · [中文](zh-CN/dll-plugins.md)
 
-Lua 做不到的事，例如给场景物件装骨架、跑物理计算，可以写成 DLL。能用 Lua 就用 Lua：DLL 写错会让整个游戏崩溃，而且 32 位和 64 位要各编译一份。
+Things Lua cannot do, such as giving a scene prop a skeleton or running physics, can be written as a DLL. Use Lua whenever you can: a mistake in a DLL crashes the whole game, and you have to build it twice, for 32-bit and 64-bit.
 
-## 放在哪里
+## Where to put it
 
 ```text
 plugins/my_plugin/
@@ -14,11 +14,11 @@ plugins/my_plugin/
 └── my_plugin_x86.dll
 ```
 
-加载器只从这里载入 DLL，文件名由 `id` 决定。是否加载、先后顺序和依赖仍由 `plugin.lua` 决定，和其他插件一样能在菜单里关掉。
+The loader only loads DLLs from here, and the `id` decides the file name. `plugin.lua` still decides whether it loads, in what order and with which dependencies, and it can be turned off in the menu like any other plugin.
 
-## 最小的例子
+## A minimal example
 
-只需要一个头文件 [plugin_host.h](../native/include/plugin_host.h)，不需要 Lua 的开发包：
+You need only one header file, [plugin_host.h](../native/include/plugin_host.h). You do not need the Lua development package:
 
 ```cpp
 #include "plugin_host.h"
@@ -43,13 +43,13 @@ extern "C" __declspec(dllexport) const char* plugin_open(const PluginHost* host,
 plugin.log("1 + 2 = %d", plugin.native.add(1, 2))
 ```
 
-`plugin_open` 在栈顶留下的值就是 `plugin.native`。返回文字表示失败，加载器会写进菜单和日志；写成“中文\nEnglish”时按游戏语言取一行。游戏重新加载 Lua 时会再次调用它，DLL 本身只载入一次。
+The value `plugin_open` leaves on top of the stack is `plugin.native`. Returning a string means failure, and the loader writes it to the menu and the log. If it is written as "中文\nEnglish", one line is picked according to the language of the game. `plugin_open` is called again when the game reloads Lua, but the DLL itself is loaded only once.
 
-没有 `plugin_open` 的 DLL 也能用：加载器只负责载入，它在 `DllMain` 里自己开始工作。为别的加载方式写的 DLL，配一份 `plugin.lua` 就能放进来，[撞击公式](https://github.com/Fldicoahkiin/warband-charge-formula)就是这样试过的。
+A DLL without `plugin_open` also works: the loader only loads it, and it starts itself in `DllMain`. A DLL written for another loading method can be used by adding a `plugin.lua`. [The charge formula plugin](https://github.com/Fldicoahkiin/warband-charge-formula) was tried this way.
 
-## 调用引擎的函数
+## Calling engine functions
 
-WSE2 每次发布都带着和程序配套的 `.pdb`，加载器从里面按名称查地址和成员位置，所以换了 WSE2 版本通常不用重新编译：
+Every WSE2 release ships a `.pdb` that matches the program. The loader looks up addresses and member offsets in it by name, so a new WSE2 version usually does not need a rebuild:
 
 ```cpp
 auto find = reinterpret_cast<void*(__thiscall*)(void*, int)>(host->symbol("mbMission::getMissionObject"));
@@ -57,13 +57,13 @@ int entity = host->offset("mbMissionObject", "m_entity");
 int size = host->size("mbMissionObject");
 ```
 
-- 名称找不到，或者有几个同名重载时，`symbol` 返回 `nullptr`，`offset` 和 `size` 返回 -1。重载用编译器修饰过的全名，以 `?` 开头，64 位和 32 位的写法不同。
-- 把要用的名称在 `plugin_open` 里一次查完，少一个就返回说明文字，不要带着空指针继续。[prop_rigs.cpp](../native/prop_rigs/prop_rigs.cpp) 里的 `Engine::load` 是现成的写法。
-- 32 位程序经过整体优化，有的函数把参数放在寄存器里。调用前用反汇编确认，或者换一个函数。
-- 引擎用自己的内存分配函数，交给引擎保管的内存也要用它分配：64 位是 `??2@YAPEAX_K@Z`，32 位是 `??2@YAPAXI@Z`。
-- 只在主线程调用，也就是在 Lua 调用进来的时候。
+- `symbol` returns `nullptr` if the name is not found or if several overloads share it; `offset` and `size` return -1. For an overload, use the full decorated name, which starts with `?`. It is written differently in 64-bit and 32-bit.
+- Look up every name you need in `plugin_open`. If one is missing, return a message instead of going on with a null pointer. `Engine::load` in [prop_rigs.cpp](../native/prop_rigs/prop_rigs.cpp) is a ready example.
+- The 32-bit program is built with whole-program optimisation, and some functions take arguments in registers. Check the disassembly before you call one, or use another function.
+- The engine has its own memory allocator. Memory you hand to the engine to keep must be allocated with it: `??2@YAPEAX_K@Z` in 64-bit, `??2@YAPAXI@Z` in 32-bit.
+- Call only on the main thread, that is, while Lua is calling into your DLL.
 
-## 编译
+## Build
 
 ```powershell
 cmake --preset win-x64
@@ -71,10 +71,10 @@ cmake --build --preset win-x64
 ctest --preset win-x64
 ```
 
-`win-x86` 同理。自己的插件放进 `native/<id>/<id>.cpp`，在 `native/CMakeLists.txt` 的列表里加上 `id` 即可，也可以放在自己的仓库里，只复制头文件。
+The same goes for `win-x86`. Put your plugin in `native/<id>/<id>.cpp` and add the `id` to the list in `native/CMakeLists.txt`. You can also keep it in your own repository and copy only the header.
 
-## 它是怎样载入的
+## How it gets loaded
 
-加载器占用 `winhttp.dll` 这个名字。WSE2 的客户端和专用服务端都会用到这个系统库，Windows 先在程序所在的文件夹里找，于是载入我们的那一个。它把系统库的全部函数原样转发，再给 Lua 增加一个打开 DLL 插件的函数，不修改游戏程序，也不联网。
+The loader takes the name `winhttp.dll`. Both the WSE2 client and the dedicated server use this system library. Windows looks in the program's own folder first, so it loads ours. The DLL passes every function of the system library through unchanged and gives Lua one more function, which opens DLL plugins. It does not modify the game programs and does not use the network.
 
-64 位和 32 位程序在同一个文件夹里，`winhttp.dll` 只能放一个，安装时选平时玩的那种。架构不符时 Windows 会跳过它，另一种程序和 WSE2 启动器照常运行，只是带 DLL 的插件不加载。
+The 64-bit and 32-bit programs share one folder, which can hold only one `winhttp.dll`. Choose the one you normally play when you install. If the architecture does not match, Windows skips the DLL. The other program and the WSE2 launcher run as usual, and only plugins with a DLL do not load.

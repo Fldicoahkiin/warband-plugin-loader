@@ -1,39 +1,39 @@
-# 开发加载器
+# Developing the loader
 
-[README](../README.md) · [写插件](writing-plugins.md) · **开发** · [引擎能力](engine.md) · [English](en/development.md)
+[README](../README.md) · [Write a plugin](writing-plugins.md) · **Development** · [What the engine can do](engine.md) · [中文](zh-CN/development.md)
 
-写插件不需要看这一页。
+You do not need this page to write plugins.
 
-## 目录
+## Layout
 
 ```text
-loader/              Lua 加载器，装到游戏的 plugins/loader
-├── init.lua         入口：找到插件、设置、存档数据、问题报告
-├── order.lua        依赖、冲突、版本和顺序，只做计算
-├── hooks.lua        共用钩子、隔离出错
-├── menu.lua         F10 菜单
-├── store.lua        读写数据文件
-└── text.lua         中英文文字
-plugins/             自带插件
-├── creatures/       外来骨架的生物
-├── machines/        机械和机关
-└── prop_rigs/       场景物件骨架，DLL 在 native/prop_rigs
+loader/              Lua loader, installed to plugins/loader in the game
+├── init.lua         entry point: finds plugins, settings, save data, problem report
+├── order.lua        dependencies, conflicts, versions and order, computation only
+├── hooks.lua        shared hooks, error isolation
+├── menu.lua         F10 menu
+├── store.lua        reads and writes data files
+└── text.lua         Chinese and English text
+plugins/             included plugins
+├── creatures/       creatures with their own skeletons
+├── machines/        machines and mechanisms
+└── prop_rigs/       skeletons for scene props, the DLL is in native/prop_rigs
 native/
-├── include/         给 DLL 插件用的头文件
-├── loader/          winhttp.dll：转发、查符号、打开 DLL 插件
+├── include/         header for DLL plugins
+├── loader/          winhttp.dll: forwarding, symbol lookup, opening DLL plugins
 ├── prop_rigs/
 └── tests/
-examples/            可以照抄的插件
-tools/               安装、打包
+examples/            plugins you can copy
+tools/               install, packaging
 tests/
-├── lua/             不需要游戏的测试，引擎由 engine.lua 模仿
-├── game/            在真实游戏里跑的用例
+├── lua/             tests that need no game, engine.lua imitates the engine
+├── game/            test cases that run in the real game
 └── install_test.ps1
 ```
 
-碰引擎的代码只在两处：Lua 这边是 `hooks.lua` 和各插件的 `main.lua`，C++ 这边是 `native/`。`order.lua`、`geometry.lua`、`motion.lua` 只做计算，可以在任何系统上测试。
+Code that touches the engine is in only two places: `hooks.lua` and each plugin's `main.lua` on the Lua side, and `native/` on the C++ side. `order.lua`, `geometry.lua` and `motion.lua` only compute, so they can be tested on any system.
 
-## 测试
+## Tests
 
 ```sh
 luajit tests/lua/globals_test.lua
@@ -43,14 +43,14 @@ luajit tests/lua/geometry_test.lua
 luajit tests/lua/motion_test.lua
 ```
 
-Windows 上编译 DLL、跑它的测试和安装测试：
+On Windows, to build the DLLs and run their tests and the install test:
 
 ```powershell
 foreach ($p in 'win-x64', 'win-x86') { cmake --preset $p; cmake --build --preset $p; ctest --preset $p }
 .\tests\install_test.ps1
 ```
 
-在游戏里跑用例需要登录的桌面，运行期间占用鼠标、键盘和屏幕。先复制一份游戏，用 `oh-my-openbrf` 往一个模组里导入测试用的模型：
+Test cases in the game need a logged-in desktop and take over the mouse, keyboard and screen while they run. First make a copy of the game and use `oh-my-openbrf` to import the test models into a module:
 
 ```powershell
 $app = 'openbrf-studio.exe'; $game = 'D:\warband-test'; $module = "$game\Modules\rig_lab"
@@ -59,34 +59,34 @@ foreach ($line in Get-Content tests\game\models.txt) {
     $plan = & $app --module $module --game $game --json import @words | ConvertFrom-Json
     & $app --module $module --game $game --json import @words --apply $plan.token
 }
-python tests\game\opcodes.py <模块系统>\header_operations.py <WSE2 SDK>\header_operations_addon.py ops.py
+python tests\game\opcodes.py <module system>\header_operations.py <WSE2 SDK>\header_operations_addon.py ops.py
 .\tests\game\lab.ps1 -GameDir $game -Module rig_lab -Case tests\game\cases\race.lua -Opcodes ops.py -Native .\dll -Out .\out
 ```
 
-退出码 0 是全部通过，1 是有失败，2 是没有跑完。`out` 里有日志和截图。用例写法见 [lab.lua](../tests/game/lab.lua) 开头。修 bug 时先写一个会失败的用例。
+Exit code 0 means everything passed, 1 means something failed, 2 means the run did not finish. `out` holds logs and screenshots. The top of [lab.lua](../tests/game/lab.lua) explains how to write a case. When you fix a bug, first write a case that fails.
 
-## 适配新的 WSE2 版本
+## Supporting a new WSE2 version
 
-1. 两种架构各跑一遍全部用例，把结果写进[版本实测表](engine.md#版本实测表)。
-2. DLL 插件报告缺少某个名称时，用 `.pdb` 看它是改名了还是被编译器合并进了别处，在 `Engine::load` 里换一个能达到同样效果的函数。
-3. 32 位程序里要调用的函数，反汇编确认参数仍按标准方式传递。
-4. 系统的 `winhttp.dll` 增加了函数时，用 `native/tools/gen_forwards.py` 重新生成转发表。
+1. Run all the cases on both architectures and add the results to the [tested versions table](engine.md#versions).
+2. When a DLL plugin reports that a name is missing, check in the `.pdb` whether it was renamed or merged into something else by the compiler. In `Engine::load`, use another function that has the same effect.
+3. For functions called in the 32-bit program, check the disassembly to confirm that arguments are still passed the standard way.
+4. When the system `winhttp.dll` gains functions, regenerate the forwarding table with `native/tools/gen_forwards.py`.
 
-## 约定
+## Conventions
 
-- 提交说明用英文，`feat:`、`fix:`、`docs:`、`test:` 开头。
-- 注释和文档写现在是什么样，不写改动经过。
-- 给玩家看的文字都写中英两种，用 `say("中文", "English")` 放在一起。
-- 已经公开的 Lua 函数和 `PluginHost` 的成员只增加，不改含义。
-- 说明文件（`lua/creatures/*.lua`）带 `format`，改格式时提高它，旧格式继续能读。
-- 不放原版游戏、其他模组和 WSE2 的文件。参考 GPL 代码时只看做法，不复制。
-- 改功能的同一个 PR 里改文档。
+- Commit messages are in English and start with `feat:`, `fix:`, `docs:` or `test:`.
+- Comments and docs describe how things are now, not how they changed.
+- All text shown to players is written in Chinese and English, kept together with `say("中文", "English")`.
+- Public Lua functions and members of `PluginHost` are only added to. Their meaning does not change.
+- Cards (`lua/creatures/*.lua`) carry a `format` field. Raise it when you change the format, and keep reading the old one.
+- No files from the original game, other modules or WSE2. When you look at GPL code, learn the approach and do not copy it.
+- Change the docs in the same PR as the feature.
 
-## 发布
+## Release
 
-1. 在 `CMakeLists.txt` 和 `loader/init.lua` 里提高版本，两处要相同。
-2. CI 通过后运行 `tools\package.ps1`，得到 `dist\warband-plugin-loader-<版本>.zip`。
-3. 用这个压缩包在一份干净的游戏里装一遍，跑 `menu`、`race`、`prop`。
-4. 打标签 `v<版本>`，新建 GitHub Release，附上压缩包。
+1. Raise the version in `CMakeLists.txt` and `loader/init.lua`. The two must match.
+2. After CI passes, run `tools\package.ps1` to get `dist\warband-plugin-loader-<version>.zip`.
+3. Install that archive into a clean copy of the game and run `menu`, `race` and `prop`.
+4. Tag `v<version>`, create a GitHub Release and attach the archive.
 
-有发布权限的人至少保持两个。
+Keep at least two people with permission to release.

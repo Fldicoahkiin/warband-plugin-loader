@@ -1,24 +1,24 @@
-name: 实测结果 / Test result
-description: 在某个 WSE2 版本或模组上试过了 / Tried on a WSE2 version or module
+name: Test result / 实测结果
+description: Tried on a WSE2 version or module / 在某个 WSE2 版本或模组上试过了
 labels: [tested]
 body:
   - type: input
     id: version
     attributes:
-      label: WSE2 版本和架构 / WSE2 version and architecture
+      label: WSE2 version and architecture / WSE2 版本和架构
       placeholder: 1.1.5.9 x64
     validations:
       required: true
   - type: input
     id: module
     attributes:
-      label: 模组和版本 / Module and version
+      label: Module and version / 模组和版本
     validations:
       required: true
   - type: textarea
     id: result
     attributes:
-      label: 试了什么，结果怎样 / What you tried and how it went
+      label: What you tried and how it went / 试了什么，结果怎样
     validations:
       required: true
   - type: textarea

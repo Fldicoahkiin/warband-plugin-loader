@@ -1,58 +1,58 @@
-# 安装、卸载和排错
+# Install, remove and troubleshoot
 
-[README](../README.md) · **安装** · [教程](tutorial.md) · [写插件](writing-plugins.md) · [English](en/install.md)
+[README](../README.md) · **Install** · [Tutorial](tutorial.md) · [Write a plugin](writing-plugins.md) · [中文](zh-CN/install.md)
 
-需要 Windows 和 [WSE2](https://www.wse2.com)。每个 WSE2 版本实测到什么程度见[版本实测表](engine.md#版本实测表)。
+You need Windows and [WSE2](https://www.wse2.com). The [tested versions table](engine.md#versions) shows how far each WSE2 version has been tested.
 
-## 安装
+## Install
 
-1. 从[发布页](https://github.com/Fldicoahkiin/warband-plugin-loader/releases)下载压缩包并解压。
-2. 退出游戏，把战团的游戏文件夹（`mb_warband_wse2_x64.exe` 所在的那个）拖到 `install.cmd` 上。
-3. 输入要用插件的模组文件夹名，直接回车是 `Native`。
-4. 进游戏，在大地图或战斗里按 F10，看到插件菜单就装好了。
+1. Download the archive from the [releases page](https://github.com/Fldicoahkiin/warband-plugin-loader/releases) and unpack it.
+2. Quit the game and drag your Warband game folder (the one that holds `mb_warband_wse2_x64.exe`) onto `install.cmd`.
+3. Type the folder name of the module that should use plugins. Press Enter for `Native`.
+4. Start the game and press F10 on the map or in battle. If the plugin menu appears, the install worked.
 
-别的插件解压后整个文件夹放进游戏的 `plugins` 里，重启游戏。每个想用插件的模组都要运行一次第 2、3 步，插件本身只需要放一份。
+To add another plugin, unpack it, put the whole folder in the game's `plugins` folder and restart the game. Run steps 2 and 3 once for every module that should use plugins. You only need one copy of the plugins themselves.
 
-也可以在命令行里装，一次几个模组，或指定 32 位。先进入解压出来的文件夹：
+You can also install from the command line, for several modules at once or for the 32-bit program. Go to the unpacked folder first:
 
 ```powershell
 .\install.cmd 'D:\Games\MountBlade Warband' Native Pendor
 .\install.cmd 'D:\Games\MountBlade Warband' Native -Dll x86
 ```
 
-压缩包解压在哪里都行，只是不要直接解压在游戏文件夹里。
+You can unpack the archive anywhere except right in the game folder.
 
-安装脚本改了这些地方，重复运行只会更新，不会重复写：
+The install script changes the places below. Running it again only updates them and never adds anything twice.
 
-| 位置 | 内容 |
+| Location | What goes there |
 |---|---|
-| `plugins\` | 加载器和自带的三个插件 |
-| `winhttp.dll` | DLL 插件用的入口。游戏目录里已经有别的工具的同名文件时不覆盖 |
-| `Modules\<模组>\lua\main.lua` | 最前面加一行。模组原有的内容不动 |
-| `Modules\<模组>\lua\msfiles\header_operations.py` | 没有时新建，有时只在末尾补上缺少的命令 |
+| `plugins\` | The loader and the three included plugins |
+| `winhttp.dll` | The entry point for DLL plugins. If another tool already has a file with this name in the game folder, it is not overwritten |
+| `Modules\<module>\lua\main.lua` | One line at the very top. The module's own content stays as it is |
+| `Modules\<module>\lua\msfiles\header_operations.py` | Created if missing. If it exists, only the missing operations are added at the end |
 
-## 卸载
+## Remove
 
 ```powershell
 .\install.cmd 'D:\Games\MountBlade Warband' Native -Uninstall
 ```
 
-去掉上面写入的全部内容。还有别的模组在用时，加载器留着。自己装的其他插件和存档里的插件数据不会删。
+This removes everything listed above. The loader stays while another module still uses it. Other plugins you installed and the plugin data of your saves are not deleted.
 
-存档本身从来没有改动，卸载前后都能正常读取。用 oh-my-openbrf 导入过的兵种、物品属于模组的内容，卸载加载器不会去掉它们；外来骨架的生物离开这里的插件会让游戏报错退出，请先在 oh-my-openbrf 里撤销导入。撤销以后，带着导入内容存的档读不了，装回同样的内容才能读。
+The saves themselves were never changed, so they load both before and after removal. Troops and items you imported with oh-my-openbrf belong to the module, and removing the loader does not remove them. Creatures with skeletons of their own make the game crash without the plugins here, so undo their import in oh-my-openbrf first. After that, saves made with the imported content do not load until the same content is back.
 
-## 出了问题
+## Troubleshooting
 
-先看菜单里插件的状态，红色的那一行写着没有加载的原因。再看模组的 `lua\plugins.log`。
+First check the state of the plugin in the menu. The red line says why it did not load. Then read `lua\plugins.log` in the module folder.
 
-| 现象 | 原因和办法 |
+| Symptom | Cause and fix |
 |---|---|
-| 按 F10 没有反应 | 确认启动的是 WSE2 而不是原版，模组名没有输错。`lua\plugins.log` 不存在说明加载器没有运行 |
-| 提示要放 `winhttp.dll` | 没有装 DLL 部分，或装的是另一种架构。用 `-Dll x64` 或 `-Dll x86` 重新安装 |
-| 提示没有配套的 `.pdb` | WSE2 自带的 `mb_warband_wse2_x64.pdb` 被删掉或和程序不是同一版，重装 WSE2 |
-| `undefined operation` | 模组的命令表里没有这个命令，重新运行一次安装脚本 |
-| 游戏报 `Incorrect skeleton type for anim` 后退出 | 外来生物没有换上自己的动作。确认 creatures 插件是开着的 |
-| 杀毒软件报 `winhttp.dll` | 它和系统文件同名，容易被误报。源码在 [native/loader](../native/loader)，可以自己编译 |
-| 两个插件功能打架 | `plugins.log` 里“拦下了”的那一行写着是谁。在 `plugins\plugins.txt` 里调整顺序 |
+| F10 does nothing | Check that you started WSE2 and not the original game, and that you typed the module name correctly. If `lua\plugins.log` does not exist, the loader did not run |
+| A message says `winhttp.dll` is needed | The DLL part is not installed, or it was installed for the other architecture. Install again with `-Dll x64` or `-Dll x86` |
+| A message says the matching `.pdb` is missing | The `mb_warband_wse2_x64.pdb` that comes with WSE2 was deleted, or it is from a different version than the program. Reinstall WSE2 |
+| `undefined operation` | The module's operations file does not have this operation. Run the install script again |
+| The game reports `Incorrect skeleton type for anim` and quits | An imported creature did not get its own actions. Check that the creatures plugin is on |
+| Your antivirus flags `winhttp.dll` | It has the same name as a system file, so false alarms are common. The source is in [native/loader](../native/loader) and you can build it yourself |
+| Two plugins get in each other's way | A line in `plugins.log` that reads "… stopped the script …" or "… stopped the operation …" names both. Change the order in `plugins\plugins.txt` |
 
-要反馈时，在 F10 菜单里点「导出问题报告」，把模组 `lua` 文件夹里的 `plugins_report.txt` 附到 [issue](https://github.com/Fldicoahkiin/warband-plugin-loader/issues/new/choose)。里面有版本、插件列表、设置和日志，不含存档和个人信息。
+To report a problem, click "Export a report" in the F10 menu and attach `plugins_report.txt` from the module's `lua` folder to an [issue](https://github.com/Fldicoahkiin/warband-plugin-loader/issues/new/choose). The file holds versions, the plugin list, settings and logs. It has no saves and no personal information.
