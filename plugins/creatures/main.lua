@@ -698,7 +698,14 @@ plugin.on_mission_frame(function()
 			brawl(agent, who, now)
 			if next(listeners) then
 				follow(agent, who, 0)
-				follow(agent, who, 1)
+				-- 死后 1 号通道停在原处，不会再换动作，在这里补上结束
+				if (game.agent_is_alive(agent)) then
+					follow(agent, who, 1)
+				elseif who.last[1] then
+					local action = who.last[1].action
+					who.last[1] = nil
+					tell(agent, who.card, action .. ":end", action)
+				end
 			end
 		else
 			dressed[agent], strikes[agent], muted[agent] = nil, nil, nil

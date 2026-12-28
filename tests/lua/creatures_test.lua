@@ -132,6 +132,18 @@ test("死了的生物不再打人", function()
 	field.frame()
 	equal(#field.game.hits, 0, "次数")
 end)
+test("出手时死了，也会收到动作结束", function()
+	local field, creatures, seen = battlefield()
+	seen = {}
+	local wolf = field.add(1, { troop = 2, team = 1, x = 0, y = 0 })
+	for _, event in ipairs({ "start", "end" }) do creatures.on("wolf", "wolf_bite:" .. event, function() seen[#seen + 1] = event end) end
+	creatures.strike(1, { action = "wolf_bite", channel = 1 })
+	field.frame()
+	wolf.alive = false
+	field.frame()
+	field.frame()
+	equal(table.concat(seen, " "), "start end", "事件")
+end)
 test("写错动作或骨骼时在调用的地方报错", function()
 	local field, creatures = battlefield()
 	field.add(1, { troop = 2, team = 1, x = 0, y = 0 })
