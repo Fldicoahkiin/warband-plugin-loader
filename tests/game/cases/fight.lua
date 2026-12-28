@@ -49,8 +49,6 @@ return function(lab)
 		local left = game.store_agent_hit_points(0, man, 1)
 		lab.log("man hp %d -> %d", first and first.hp or -1, left)
 		lab.check("claw hurts", first and left < first.hp)
-		lab.log("events %s", table.concat(events, " "))
-		lab.check("events", table.concat(events, " "):find("start end", 1, true) ~= nil)
 	end)
 	-- 让人自由攻击机器人，看引擎的命中能不能认出外来骨架的骨骼
 	lab.at(5, function() lab.shot("melee") end)
@@ -64,6 +62,8 @@ return function(lab)
 		for bone in pairs(bones) do list[#list + 1] = tostring(creatures.card("robot").names[bone] or bone) end
 		lab.log("hits by man %d on bones [%s], by robot %d, robot hp %d", by_man, table.concat(list, " "), by_robot, (game.store_agent_hit_points(0, robot, 1)))
 		lab.check("weapons hit the creature", by_man > 0, by_man)
+		lab.log("events %s", table.concat(events, " "))
+		lab.check("events", table.concat(events, " "):find("start end", 1, true) ~= nil)
 		lab.done()
 	end)
 end
