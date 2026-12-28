@@ -28,7 +28,7 @@ game.troop_set_type(troop, creatures.card("ogre").race)
 
 When equipment changes, the engine rebuilds the body from the current race of the troop. `spawn` gives the troop its old race back, so do not change the equipment of a creature it made, or the body turns into stretched faces. Give creatures that change equipment a troop of their own, as shown above.
 
-- A troop of creatures cannot spawn on a horse, the engine would quit with an error. The plugin takes the horse away. Horses of the player and of companions go to the player's inventory. They can mount one later.
+- A troop of creatures cannot spawn on a horse, the engine would quit with an error. The plugin takes the horse away. Horses of the player and of companions go to the player's inventory. Once they are on the field, `agent_set_horse` can put them on one, and they keep their standing action.
 - Body armour, boots and gloves are made for the human skeleton and get twisted on any other, so the plugin takes them off at spawn. Weapons, shields and helmets work as usual. To keep the armour on, turn off "Take off human armour, boots and gloves" in the menu.
 
 ## Queries

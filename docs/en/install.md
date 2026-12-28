@@ -16,7 +16,7 @@ To add another plugin, unpack it, put the whole folder in the game's `plugins` f
 You can also install from the command line, for several modules at once or for the 32-bit program. Go to the unpacked folder first:
 
 ```powershell
-.\install.cmd 'D:\Games\MountBlade Warband' 'Native,Pendor'
+.\install.cmd 'D:\Games\MountBlade Warband' Native Pendor
 .\install.cmd 'D:\Games\MountBlade Warband' Native -Dll x86
 ```
 

@@ -16,7 +16,7 @@
 也可以在命令行里装，一次几个模组，或指定 32 位。先进入解压出来的文件夹：
 
 ```powershell
-.\install.cmd 'D:\Games\MountBlade Warband' 'Native,Pendor'
+.\install.cmd 'D:\Games\MountBlade Warband' Native Pendor
 .\install.cmd 'D:\Games\MountBlade Warband' Native -Dll x86
 ```
 

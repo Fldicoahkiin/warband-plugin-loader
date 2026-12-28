@@ -22,7 +22,7 @@ WSE2 里和插件、外来骨架有关的行为。每一条都在真实游戏里
 | 要注意 | 0 号通道上的动作优先级大于 0 时，人物停在原地。站和走跑的动作必须和原版一样是 0，见 `header_animations.py` 的 `amf_priority_mask` | `walk` |
 | 要注意 | 战斗中改兵种的种族，场上已有的人照常行动。他们换装备时，引擎按新的种族重建外形，骨架对不上的会变成一团拉长的面片 | `swap` |
 | 不能 | 外来种族骑着马生成。引擎在脚本能换动作以前就播放骑乘动作，报 `Incorrect skeleton type for anim 125`。英雄行囊里的马也会自动骑上 | `walk`、`troop` |
-| 能 | 引擎自己的近战用外来动作也能打中人。攻击动作的优先级必须和原版挥砍一样是 10，更高时引擎停在预备姿势，永远挥不出去 | `own_attack`、`troop` |
+| 能 | 引擎自己的近战用外来动作也能打中人。玩家按攻击键也一样。攻击动作的优先级必须和原版挥砍一样是 10，更高时引擎停在预备姿势，永远挥不出去 | `own_attack`、`troop`、`player` |
 | 要注意 | 引擎的近战按手和武器判定。用嘴、爪子、尾巴打人要由脚本判定 | `own_attack` |
 | 能 | 死亡后由引擎的布娃娃接管，外来骨架也会倒在地上 | `walk` |
 | 不能 | 播放骨头数不同的动作会报 `Incorrect skeleton type for anim` 并退出。生成的那一刻用 `agent_set_personal_animation` 换掉全部原版动作就没事，晚一帧就来不及 | `race` |
@@ -100,4 +100,4 @@ WSE2 里和插件、外来骨架有关的行为。每一条都在真实游戏里
 | 1.1.5.7 | 全部通过 | `menu`、`race`、`walk`、`armed`、`mount`、`prop` 通过，其余没有跑 |
 | 1.1.5.0、1.1.4.6 | 不能用。这两版的 Lua 不能运行模组文件夹以外的脚本，加载器不会启动，游戏本身不受影响 | 没有跑 |
 
-“全部”指 `menu`、`race`、`walk`、`armed`、`troop`、`pair`、`fight`、`own_attack`、`mount`、`shapes`、`engine`、`machine`、`prop`。`swap`、`merged`、`dlls`、`save`、`load`、`save_added`、`load_added` 和 `tutorial` 只在 1.1.5.9 的 64 位上跑过。
+“全部”指 `menu`、`race`、`walk`、`armed`、`troop`、`pair`、`fight`、`own_attack`、`mount`、`shapes`、`engine`、`machine`、`prop`。`player`、`swap`、`merged`、`dlls`、`save`、`load`、`save_added`、`load_added` 和 `tutorial` 只在 1.1.5.9 的 64 位上跑过。

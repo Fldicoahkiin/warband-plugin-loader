@@ -20,7 +20,7 @@ WSE2 behaviour that matters for plugins and custom skeletons. Every row with a t
 | Yes | Races and mounts can use a skeleton of any shape with up to 64 bones. With 22 to 64 bones they stand, run and die | `race` |
 | Yes | The AI of the engine walks custom races around as fast as ordinary people, and custom mounts as fast as ordinary horses | `walk` |
 | Watch out | A character stays where it is while the action on channel 0 has a priority above 0. Actions for standing and moving must have priority 0 like the original ones, see `amf_priority_mask` in `header_animations.py` | `walk` |
-| Yes | The melee of the engine hits people with imported actions. The attack action must have priority 10 like the original swings. With a higher one the engine stays in the ready pose and never swings | `own_attack`, `troop` |
+| Yes | The melee of the engine hits people with imported actions, and so does the attack button of the player. The attack action must have priority 10 like the original swings. With a higher one the engine stays in the ready pose and never swings | `own_attack`, `troop`, `player` |
 | Watch out | The melee of the engine looks at the hands and the weapon. Bites, claws and tails need a script | `own_attack` |
 | Watch out | When the race of a troop changes during a battle, its people on the field carry on. When one of them changes equipment, the engine rebuilds the body from the new race, and with a different skeleton it turns into stretched faces | `swap` |
 | No | Custom races cannot spawn on a horse. The engine plays the riding action before a script can replace it and reports `Incorrect skeleton type for anim 125`. Heroes also mount horses from their inventory by themselves | `walk`, `troop` |
@@ -100,4 +100,4 @@ Measured in a copy of the game with the [test cases](../../tests/game/cases). Ea
 | 1.1.5.7 | All passed | `menu`, `race`, `walk`, `armed`, `mount` and `prop` passed, the others were not run |
 | 1.1.5.0, 1.1.4.6 | Not usable. Lua in these versions cannot run scripts outside the module folder, so the loader does not start. The game itself is not affected | Not run |
 
-"All" means `menu`, `race`, `walk`, `armed`, `troop`, `pair`, `fight`, `own_attack`, `mount`, `shapes`, `engine`, `machine` and `prop`. `swap`, `merged`, `dlls`, `save`, `load`, `save_added`, `load_added` and `tutorial` were run only on 1.1.5.9, 64-bit.
+"All" means `menu`, `race`, `walk`, `armed`, `troop`, `pair`, `fight`, `own_attack`, `mount`, `shapes`, `engine`, `machine` and `prop`. `player`, `swap`, `merged`, `dlls`, `save`, `load`, `save_added`, `load_added` and `tutorial` were run only on 1.1.5.9, 64-bit.
