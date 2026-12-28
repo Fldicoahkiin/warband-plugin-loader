@@ -1,5 +1,5 @@
 -- 一副 130 根骨头的骨架：四个模型拼成一个，每一部分都跟着自己的骨头动。
--- 模型由 join_models.py 拼出来，做法见 models.txt。每根骨头的位置写进日志，可以和原始模型对照。
+-- 模型由 join_models.py 拼出来，做法见 docs/development.md。每根骨头的位置写进日志，可以和原始模型对照。
 local creatures, limits = LOADER.apis.creatures, LOADER.apis.limits
 return function(lab)
 	local card = creatures.card("four")

@@ -65,6 +65,8 @@ python tests\game\opcodes.py <模块系统>\header_operations.py <WSE2 SDK>\head
 
 退出码 0 是全部通过，1 是有失败，2 是没有跑完。`out` 里有日志和截图。用例写法见 [lab.lua](../../tests/game/lab.lua) 开头。修 bug 时先写一个会失败的用例。
 
+用例 `wide` 需要一副超过 64 根骨头的骨架。`tests/game/join_models.py` 把四个公开模型拼成一个 130 根骨头的，用 `--name four --race` 导入。OpenBRF Studio 的上限是 64 根，所以要把 `src/import/mod.rs` 里的 `BONES` 改成 255 自己编译。
+
 ## 适配新的 WSE2 版本
 
 1. 两种架构各跑一遍全部用例，把结果写进[版本实测表](engine.md#versions)。

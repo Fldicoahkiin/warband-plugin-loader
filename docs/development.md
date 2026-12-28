@@ -65,6 +65,8 @@ python tests\game\opcodes.py <module system>\header_operations.py <WSE2 SDK>\hea
 
 Exit code 0 means everything passed, 1 means something failed, 2 means the run did not finish. `out` holds logs and screenshots. The top of [lab.lua](../tests/game/lab.lua) explains how to write a case. When you fix a bug, first write a case that fails.
 
+The case `wide` needs a skeleton with more than 64 bones. `tests/game/join_models.py` joins four public models into one with 130, imported with `--name four --race`. OpenBRF Studio stops at 64 bones, so build it with `BONES` in `src/import/mod.rs` set to 255.
+
 ## Supporting a new WSE2 version
 
 1. Run all the cases on both architectures and add the results to the [tested versions table](engine.md#versions).
