@@ -2,7 +2,7 @@
 
 [Write a plugin](writing-plugins.md) · **creatures** · [machines](machines.md) · [prop_rigs](prop-rigs.md) · [中文](zh-CN/creatures.md)
 
-Makes creatures imported with oh-my-openbrf work in the game. Once it is installed you need no code: as soon as a troop of that race, or that mount, appears in a scene, it stands, walks, runs, attacks, takes hits and dies with its own actions, directed by the AI of the engine. For bites and claws, or a paired animation with a person, call the functions below from your own plugin.
+Makes creatures imported with OpenBRF Studio work in the game. Once it is installed you need no code: as soon as a troop of that race, or that mount, appears in a scene, it stands, walks, runs, attacks, takes hits and dies with its own actions, directed by the AI of the engine. For bites and claws, or a paired animation with a person, call the functions below from your own plugin.
 
 ```lua
 -- with requires = { creatures = ">=1.0" } in plugin.lua

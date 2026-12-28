@@ -6,9 +6,9 @@ A plugin system for *Mount & Blade: Warband* with [WSE2](https://www.wse2.com). 
 
 ![A robot, a fox and a man riding a fox in a Warband arena](docs/images/creatures.jpg)
 
-These models use their own skeletons instead of the human one: the fox model has 22 bones, the robot 49. They were imported straight from GLB and FBX files with [oh-my-openbrf](https://github.com/zhangzhao-gg/openbrf_studio) and are driven by the plugins here.
+These models use their own skeletons instead of the human one: the fox model has 22 bones, the robot 49. They were imported straight from GLB and FBX files with [OpenBRF Studio](https://github.com/zhangzhao-gg/openbrf_studio) and are driven by the plugins here.
 
-The import is in [pull request 10](https://github.com/zhangzhao-gg/openbrf_studio/pull/10) of oh-my-openbrf and not in its releases yet. To use it now, [build that branch yourself](docs/tutorial.md#build-editor). Plugins that import no models do not need it.
+The import is in [pull request 10](https://github.com/zhangzhao-gg/openbrf_studio/pull/10) of OpenBRF Studio and not in its releases yet. To use it now, [build that branch yourself](docs/tutorial.md#build-editor). Plugins that import no models do not need it.
 
 ## What you get
 
@@ -49,7 +49,7 @@ Needs WSE2 1.1.5.7 or later, 64-bit or 32-bit. See the [install page](docs/insta
 ## Limits
 
 - Tested in single player only.
-- Imported creatures need the creatures plugin. Undo their import in oh-my-openbrf before you remove it.
+- Imported creatures need the creatures plugin. Undo their import in OpenBRF Studio before you remove it.
 - After you undo an import or a merge, saves made with that content do not load until the same content is back. Saves from before it was added are not affected.
 - Skeletons of scene props do not collide. Use machines when something has to block people.
 

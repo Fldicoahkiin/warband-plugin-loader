@@ -50,7 +50,7 @@ foreach ($p in 'win-x64', 'win-x86') { cmake --preset $p; cmake --build --preset
 .\tests\install_test.ps1
 ```
 
-Test cases in the game need a logged-in desktop and take over the mouse, keyboard and screen while they run. First make a copy of the game and use `oh-my-openbrf` to import the test models into a module:
+Test cases in the game need a logged-in desktop and take over the mouse, keyboard and screen while they run. First make a copy of the game and use OpenBRF Studio to import the test models into a module:
 
 ```powershell
 $app = 'openbrf-studio.exe'; $game = 'D:\warband-test'; $module = "$game\Modules\rig_lab"

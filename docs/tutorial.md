@@ -8,10 +8,10 @@ This turns a public fox model into a creature that walks, runs, carries a rider 
 |---|---|
 | Game | Warband with WSE2 installed |
 | Plugin loader | Installed into a module, see [Install](install.md) |
-| [oh-my-openbrf](https://github.com/zhangzhao-gg/openbrf_studio) | The tool that imports the model. Its releases do not have "Import rigged model…" yet, so [build it yourself](#build-editor) |
+| [OpenBRF Studio](https://github.com/zhangzhao-gg/openbrf_studio) | The tool that imports the model. Its releases do not have "Import rigged model…" yet, so [build it yourself](#build-editor) |
 | Model | [Fox.glb](https://github.com/KhronosGroup/glTF-Sample-Assets/raw/main/Models/Fox/glTF-Binary/Fox.glb), 160 KB, free to use and share with attribution |
 
-- [Get oh-my-openbrf ready](#build-editor)
+- [Get OpenBRF Studio ready](#build-editor)
 - [1. Copy a module](#step-1)
 - [2. Import the model](#step-2)
 - [3. Check the result](#step-3)
@@ -23,7 +23,7 @@ This turns a public fox model into a creature that walks, runs, carries a rider 
 - [Common problems](#faq)
 
 <a id="build-editor"></a>
-## Get oh-my-openbrf ready
+## Get OpenBRF Studio ready
 
 If "⋯" → "Edit and transfer" has "Import rigged model…", your version works and you can go to step 1. If not, the import is in [pull request 10](https://github.com/zhangzhao-gg/openbrf_studio/pull/10). Build that branch with [Rust](https://rustup.rs):
 
@@ -38,7 +38,7 @@ The program is `target\release\openbrf-studio.exe`. Double-click it for the wind
 <a id="step-1"></a>
 ## 1. Copy a module
 
-Do not try this on a module you are playing. In `Modules`, copy `Native` to `FoxTest`, or use "Copy this mod…" in oh-my-openbrf. Then install the loader into that module:
+Do not try this on a module you are playing. In `Modules`, copy `Native` to `FoxTest`, or use "Copy this mod…" in OpenBRF Studio. Then install the loader into that module:
 
 ```powershell
 .\install.cmd 'D:\Games\MountBlade Warband' FoxTest
@@ -47,7 +47,7 @@ Do not try this on a module you are playing. In `Modules`, copy `Native` to `Fox
 <a id="step-2"></a>
 ## 2. Import the model
 
-1. Open `Modules\FoxTest` in oh-my-openbrf.
+1. Open `Modules\FoxTest` in OpenBRF Studio.
 2. Drag `Fox.glb` into the window.
 3. Enter `fox` as the name and `1.2` as the height (metres).
 4. Check "Register as race". If you want to ride it, pick `itm_saddle_horse` under "Mount". Speed, hit points and other stats are copied from that horse.
@@ -92,7 +92,7 @@ Quit the game first, because actions are only read when it starts.
 
 `Fox.glb` has three animations: Survey (looking around), Walk and Run. There is no attack, so cut the part of Survey where the fox lowers its head.
 
-1. In oh-my-openbrf, select `fox`, click "Actions", choose `fox_survey`, then click "Edit action".
+1. In OpenBRF Studio, select `fox`, click "Actions", choose `fox_survey`, then click "Edit action".
 2. Drag the dots at both ends of the timeline to keep frames 10 to 30. Set "Seconds" to `0.6`.
 3. Stop at frame 20, add an event and name it `bite`.
 4. Under "Save as new action", enter `fox_bite`, then click "Preview changes" and "Confirm and save".

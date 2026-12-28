@@ -31,7 +31,7 @@ WSE2 behaviour that matters for plugins and custom skeletons. Every row with a t
 | Watch out | When a mount is on a slope, the engine rotates bones 0, 8, 13, 18 and 22. With fewer than 23 bones it writes outside its memory, and the game crashes some time later, which looks random | `mount` |
 | Yes | Two channels play two actions at once. When the action header has `acf_enforce_lowerbody`, channel 0 controls only bones 0 to 6 and channel 1 gets the rest | `armed` |
 | Yes | `agent_get_bone_position` can read any bone of a custom skeleton, and `agent_set_bone_rotation` can rotate a single bone | `engine` |
-| Watch out | The graphics card can only process 32 bones at a time. Skin moved by bones numbered 32 and up needs a shader that is not in the replacement table of `wse2_shaders.ini`, so the CPU does the work. oh-my-openbrf separates these automatically | `race` |
+| Watch out | The graphics card can only process 32 bones at a time. Skin moved by bones numbered 32 and up needs a shader that is not in the replacement table of `wse2_shaders.ini`, so the CPU does the work. OpenBRF Studio separates these automatically | `race` |
 | Yes | Morphs such as facial shapes play at the same time as skeletal actions | `shapes` |
 | Yes | The rider's height is written into the riding actions. With a set of actions shifted by the height of the mount's back, a rider sits correctly on mounts of different heights | `mount` |
 | No | A race needs at least one hair colour material. With 0 the game crashes at spawn | `race` |

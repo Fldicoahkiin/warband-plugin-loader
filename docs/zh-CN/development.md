@@ -50,7 +50,7 @@ foreach ($p in 'win-x64', 'win-x86') { cmake --preset $p; cmake --build --preset
 .\tests\install_test.ps1
 ```
 
-在游戏里跑用例需要登录的桌面，运行期间占用鼠标、键盘和屏幕。先复制一份游戏，用 `oh-my-openbrf` 往一个模组里导入测试用的模型：
+在游戏里跑用例需要登录的桌面，运行期间占用鼠标、键盘和屏幕。先复制一份游戏，用 OpenBRF Studio 往一个模组里导入测试用的模型：
 
 ```powershell
 $app = 'openbrf-studio.exe'; $game = 'D:\warband-test'; $module = "$game\Modules\rig_lab"

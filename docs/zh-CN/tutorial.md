@@ -8,10 +8,10 @@
 |---|---|
 | 游戏 | 装好 WSE2 的战团 |
 | 插件加载器 | 按[安装说明](install.md)装到一个模组里 |
-| [oh-my-openbrf](https://github.com/zhangzhao-gg/openbrf_studio) | 导入模型的工具。发布版还没有「导入带骨骼的模型」，要[自己编译](#build-editor) |
+| [OpenBRF Studio](https://github.com/zhangzhao-gg/openbrf_studio) | 导入模型的工具。发布版还没有「导入带骨骼的模型」，要[自己编译](#build-editor) |
 | 模型 | [Fox.glb](https://github.com/KhronosGroup/glTF-Sample-Assets/raw/main/Models/Fox/glTF-Binary/Fox.glb)，160 KB，可以自由使用和分发，需要署名 |
 
-- [准备 oh-my-openbrf](#build-editor)
+- [准备 OpenBRF Studio](#build-editor)
 - [1. 复制一份模组](#step-1)
 - [2. 导入模型](#step-2)
 - [3. 检查导入结果](#step-3)
@@ -23,7 +23,7 @@
 - [常见问题](#faq)
 
 <a id="build-editor"></a>
-## 准备 oh-my-openbrf
+## 准备 OpenBRF Studio
 
 「⋯」→「编辑与迁移」里有「导入带骨骼的模型…」的版本就能用，直接看第 1 步。没有的话，导入功能在 [PR 10](https://github.com/zhangzhao-gg/openbrf_studio/pull/10) 里，用 [Rust](https://rustup.rs) 编译这个分支：
 
@@ -38,7 +38,7 @@ cargo build --release --locked
 <a id="step-1"></a>
 ## 1. 复制一份模组
 
-不要在正在玩的模组上试。在 `Modules` 里把 `Native` 复制成 `FoxTest`，或用 oh-my-openbrf 的「复制这个 MOD…」。然后把加载器装到这个模组：
+不要在正在玩的模组上试。在 `Modules` 里把 `Native` 复制成 `FoxTest`，或用 OpenBRF Studio 的「复制这个 MOD…」。然后把加载器装到这个模组：
 
 ```powershell
 .\install.cmd 'D:\Games\MountBlade Warband' FoxTest
@@ -47,7 +47,7 @@ cargo build --release --locked
 <a id="step-2"></a>
 ## 2. 导入模型
 
-1. 用 oh-my-openbrf 打开 `Modules\FoxTest`。
+1. 用 OpenBRF Studio 打开 `Modules\FoxTest`。
 2. 把 `Fox.glb` 拖进窗口。
 3. 名称填 `fox`，高度填 `1.2`（米）。
 4. 勾选「登记成种族」。想骑它的话，「坐骑」选 `itm_saddle_horse`，速度、血量等属性会从这匹马复制。
@@ -92,7 +92,7 @@ openbrf-studio --module "$MOD" --game "$GAME" --json import Fox.glb --name fox -
 
 `Fox.glb` 里有三段动画：Survey（张望）、Walk、Run。没有专门的攻击，从张望里截一段低头的动作来用。
 
-1. 在 oh-my-openbrf 里选中 `fox`，点「动作」，选 `fox_survey`，再点「编辑动作」。
+1. 在 OpenBRF Studio 里选中 `fox`，点「动作」，选 `fox_survey`，再点「编辑动作」。
 2. 拖动时间轴两端的圆点，留下第 10 到 30 帧，时长填 `0.6` 秒。
 3. 停在第 20 帧，添加事件，名称填 `bite`。
 4. 「存成新动作」填 `fox_bite`，再点「预览变更」和「确认并保存」。

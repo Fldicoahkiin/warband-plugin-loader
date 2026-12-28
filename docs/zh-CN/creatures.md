@@ -2,7 +2,7 @@
 
 [写插件](writing-plugins.md) · **creatures** · [machines](machines.md) · [prop_rigs](prop-rigs.md) · [English](../creatures.md)
 
-让 oh-my-openbrf 导入的生物在游戏里活动。装好以后不用写代码：用这个种族的兵种、这匹坐骑一出现在场景里，就会用自己的动作站、走、跑、攻击、受击和死亡，由引擎的 AI 指挥。用嘴或爪子打人、做双人动作时，在自己的插件里调用下面的函数。
+让 OpenBRF Studio 导入的生物在游戏里活动。装好以后不用写代码：用这个种族的兵种、这匹坐骑一出现在场景里，就会用自己的动作站、走、跑、攻击、受击和死亡，由引擎的 AI 指挥。用嘴或爪子打人、做双人动作时，在自己的插件里调用下面的函数。
 
 ```lua
 -- plugin.lua 里写 requires = { creatures = ">=1.0" }

@@ -6,9 +6,9 @@
 
 ![战团竞技场里的机器人、狐狸和骑着狐狸的人](docs/images/creatures.jpg)
 
-上面这些模型用的都是自己的骨架，不是套在人骨架上的：狐狸的模型有 22 根骨头，机器人有 49 根。它们由 [oh-my-openbrf](https://github.com/zhangzhao-gg/openbrf_studio) 从 GLB、FBX 直接导入，由这里的插件驱动。
+上面这些模型用的都是自己的骨架，不是套在人骨架上的：狐狸的模型有 22 根骨头，机器人有 49 根。它们由 [OpenBRF Studio](https://github.com/zhangzhao-gg/openbrf_studio) 从 GLB、FBX 直接导入，由这里的插件驱动。
 
-导入功能目前在 oh-my-openbrf 的 [PR 10](https://github.com/zhangzhao-gg/openbrf_studio/pull/10) 里，它的发布版还没有。要现在用，[自己编译这个分支](docs/zh-CN/tutorial.md#build-editor)。不导入模型的插件不需要它。
+导入功能目前在 OpenBRF Studio 的 [PR 10](https://github.com/zhangzhao-gg/openbrf_studio/pull/10) 里，它的发布版还没有。要现在用，[自己编译这个分支](docs/zh-CN/tutorial.md#build-editor)。不导入模型的插件不需要它。
 
 ## 有什么
 
@@ -49,7 +49,7 @@
 ## 限制
 
 - 只在单机下实测过，联机没有测。
-- 外来骨架的生物要靠 creatures 插件才能活动，去掉它之前先在 oh-my-openbrf 里撤销导入。
+- 外来骨架的生物要靠 creatures 插件才能活动，去掉它之前先在 OpenBRF Studio 里撤销导入。
 - 撤销导入或合并以后，带着那些内容存的档读不了，装回同样的内容才能读。添加以前的存档不受影响。
 - 场景物件的骨架没有碰撞，要挡人请用 machines。
 

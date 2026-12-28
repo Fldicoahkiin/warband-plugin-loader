@@ -4,7 +4,7 @@
 
 For things made of rigid parts: tanks, catapults, gates, lifts. Each part is an ordinary scene prop with its own collision, placed frame by frame following the imported animation. People can stand on it and it blocks arrows. It uses only Lua and needs no DLL.
 
-When you import with oh-my-openbrf, choose "Split into parts" (`--machine` on the command line).
+When you import with OpenBRF Studio, choose "Split into parts" (`--machine` on the command line).
 
 ![A robot three metres tall made of solid parts, each one a scene prop with collision: running, falling down](images/machine.jpg)
 
