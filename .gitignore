@@ -3,3 +3,4 @@
 /dist/
 /dll/
 /plugins/*/*.dll
+/plugins/*/*.exe

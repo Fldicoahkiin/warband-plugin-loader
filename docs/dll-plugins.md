@@ -63,6 +63,40 @@ int size = host->size("mbMissionObject");
 - The engine has its own memory allocator. Memory you hand to the engine to keep must be allocated with it: `??2@YAPEAX_K@Z` in 64-bit, `??2@YAPAXI@Z` in 32-bit.
 - Call only on the main thread, that is, while Lua is calling into your DLL.
 
+<a id="hook"></a>
+## Replacing engine functions
+
+`host->hook` puts your function in the place of an engine function, for the rest of the session:
+
+```cpp
+using Prepare = void(__fastcall*)(void* self, void* mesh);  // 64-bit
+Prepare original = nullptr;
+void __fastcall prepare(void* self, void* mesh) {
+    // before
+    original(self, mesh);
+    // after
+}
+
+const char* why = host->hook(host->symbol("rglRenderMesh::setMesh"), reinterpret_cast<void*>(&prepare), reinterpret_cast<void**>(&original));
+```
+
+- Several plugins can replace the same function. The last one runs first, and `original` leads to the one before it, so always call it unless you mean to cut off the others too.
+- It returns `nullptr` on success, otherwise a message to pass on. It refuses functions whose beginning it cannot move safely and leaves the engine as it was.
+- Hook each function once: `plugin_open` is called again when the game reloads Lua.
+- In 32-bit, member functions take `this` in `ecx`. Write them as `__fastcall` with an extra `int` after `self`, as [limits.cpp](../native/limits/limits.cpp) does.
+- `host->version` is 2 or higher when `hook` exists.
+
+<a id="early"></a>
+## Starting before the resources load
+
+`plugin_open` runs when the Lua of the module starts. By then the engine has read all models, skeletons and textures. A plugin that has to change that writes `early = true` in its manifest and exports one more function:
+
+```cpp
+extern "C" __declspec(dllexport) const char* plugin_early(const PluginHost* host) { return install(host); }
+```
+
+It is called once on the main thread, before the engine has set itself up, so use it only to hook functions. At that time the loader does not know the module or the version of WSE2. It follows `plugins/plugins.txt` and writes what it opened to `plugins/early.log`.
+
 ## Build
 
 ```powershell

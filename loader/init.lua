@@ -2,7 +2,7 @@
 --
 -- 插件放在游戏根目录的 plugins 文件夹，装一次，所有模组都能用。WSE2 只允许 Lua 写当前模组的
 -- lua 文件夹，所以设置和存档数据写在那里。
-local VERSION = "1.0"
+local VERSION = "1.1"
 local ROOT = "../../../plugins/"
 local DATA = "plugin_data"
 if rawget(_G, "LOADER") then return LOADER end
@@ -93,21 +93,12 @@ local function discover()
 	return found
 end
 
--- plugins.txt 每行一个插件，+ 开 - 关，从上到下是玩家想要的顺序。“key F9”换掉打开插件菜单的按键
 local function wanted()
 	local list, seen = {}, {}
 	local file = io.open(ROOT .. "plugins.txt", "r")
-	if file then
-		for line in file:lines() do
-			loader.key = line:match("^%s*key%s+(%w+)") or loader.key
-			local sign, id = line:match("^%s*([%+%-])%s*([%w_%-]+)")
-			if id and not seen[id] then
-				seen[id] = true
-				list[#list + 1] = { id = id, on = sign == "+" }
-			end
-		end
-		file:close()
-	end
+	list, loader.key = order.wanted(file and file:read("*a") or "")
+	if file then file:close() end
+	for _, entry in ipairs(list) do seen[entry.id] = true end
 	-- 游戏里的菜单只能写模组目录，这份开关优先
 	local switches = store.read(DATA .. "/switches.lua") or {}
 	for id, on in pairs(switches) do

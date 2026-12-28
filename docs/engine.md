@@ -18,6 +18,8 @@ WSE2 behaviour that matters for plugins and custom skeletons. Every row with a t
 | Possible? | Fact | Case |
 |---|---|---|
 | Yes | Races and mounts can use a skeleton of any shape with up to 64 bones. With 22 to 64 bones they stand, run and die | `race` |
+| Yes | With the [limits](limits.md) plugin, skeletons can have up to 255 bones. 130 bones were tried, with 40 such characters at once | `wide` |
+| No | Without it, a mesh weighted to more than 64 bones makes the engine quit with `Too many bones in mesh` while loading | `wide` |
 | Yes | The AI of the engine walks custom races around as fast as ordinary people, and custom mounts as fast as ordinary horses | `walk` |
 | Watch out | A character stays where it is while the action on channel 0 has a priority above 0. Actions for standing and moving must have priority 0 like the original ones, see `amf_priority_mask` in `header_animations.py` | `walk` |
 | Yes | The melee of the engine hits people with imported actions, and so does the attack button of the player. The attack action must have priority 10 like the original swings. With a higher one the engine stays in the ready pose and never swings | `own_attack`, `troop`, `player` |

@@ -15,7 +15,7 @@ else()
     set(CMAKE_ASM_MASM_FLAGS "${CMAKE_ASM_MASM_FLAGS} /safeseh")
 endif()
 
-add_library(loader SHARED loader/main.cpp loader/imports.cpp loader/symbols.cpp loader/forwards.asm loader/forwards.def)
+add_library(loader SHARED loader/main.cpp loader/hooks.cpp loader/imports.cpp loader/symbols.cpp loader/forwards.asm loader/forwards.def)
 target_include_directories(loader PRIVATE include loader)
 target_link_libraries(loader PRIVATE dbghelp delayimp)
 # 其他程序也会载入这个 DLL，用到符号时才载入 dbghelp
@@ -23,7 +23,7 @@ target_link_options(loader PRIVATE /DELAYLOAD:dbghelp.dll /NOIMPLIB)
 set_target_properties(loader PROPERTIES OUTPUT_NAME winhttp)
 
 # DLL 插件：native/<id>/<id>.cpp 编译成 plugins/<id>/<id>_<arch>.dll
-foreach(id IN ITEMS prop_rigs)
+foreach(id IN ITEMS limits prop_rigs)
     add_library(${id} SHARED ${id}/${id}.cpp)
     target_include_directories(${id} PRIVATE include)
     target_link_options(${id} PRIVATE /NOIMPLIB)
@@ -35,7 +35,7 @@ endforeach()
 install(TARGETS loader RUNTIME DESTINATION ${arch})
 
 if(BUILD_TESTING)
-    add_executable(native_test tests/native_test.cpp loader/imports.cpp loader/symbols.cpp)
+    add_executable(native_test tests/native_test.cpp loader/hooks.cpp loader/imports.cpp loader/symbols.cpp)
     target_include_directories(native_test PRIVATE loader)
     target_link_libraries(native_test PRIVATE dbghelp winhttp)
     # 生成 .pdb，同时保留发布版的优化

@@ -63,6 +63,40 @@ int size = host->size("mbMissionObject");
 - 引擎用自己的内存分配函数，交给引擎保管的内存也要用它分配：64 位是 `??2@YAPEAX_K@Z`，32 位是 `??2@YAPAXI@Z`。
 - 只在主线程调用，也就是在 Lua 调用进来的时候。
 
+<a id="hook"></a>
+## 换掉引擎函数
+
+`host->hook` 把引擎函数换成你的，一直到游戏退出：
+
+```cpp
+using Prepare = void(__fastcall*)(void* self, void* mesh);  // 64 位
+Prepare original = nullptr;
+void __fastcall prepare(void* self, void* mesh) {
+    // 之前
+    original(self, mesh);
+    // 之后
+}
+
+const char* why = host->hook(host->symbol("rglRenderMesh::setMesh"), reinterpret_cast<void*>(&prepare), reinterpret_cast<void**>(&original));
+```
+
+- 几个插件可以换同一个函数。后来的先执行，`original` 通往它前面的那一个，所以除非想把别人的也截断，都要调用它。
+- 成功返回 `nullptr`，否则返回可以直接交给玩家看的说明。开头的指令不能安全搬走的函数会被拒绝，引擎保持不变。
+- 每个函数只换一次：游戏重新加载 Lua 时会再次调用 `plugin_open`。
+- 32 位的成员函数用 `ecx` 传 `this`。写成 `__fastcall`，在 `self` 后面多加一个 `int`，做法见 [limits.cpp](../../native/limits/limits.cpp)。
+- `host->version` 是 2 以上时才有 `hook`。
+
+<a id="early"></a>
+## 在载入资源以前开始
+
+`plugin_open` 在模组的 Lua 启动时运行，那时引擎已经读完了全部模型、骨架和贴图。要改这些的插件在清单里写 `early = true`，再导出一个函数：
+
+```cpp
+extern "C" __declspec(dllexport) const char* plugin_early(const PluginHost* host) { return install(host); }
+```
+
+它在主线程上只调用一次，引擎还没有初始化，所以只适合用来换函数。这时加载器还不知道是哪个模组、哪个 WSE2 版本，只看 `plugins/plugins.txt`，打开了什么写在 `plugins/early.log`。
+
 ## 编译
 
 ```powershell

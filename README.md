@@ -17,13 +17,14 @@ The import is in [pull request 10](https://github.com/zhangzhao-gg/openbrf_studi
 - **Data that follows your saves without touching them.** Remove a plugin and old saves still load.
 - **English and Chinese**, picked from the language of the game.
 
-Three plugins are included:
+Four plugins are included:
 
 | Plugin | What it does |
 |---|---|
 | [creatures](docs/creatures.md) | Monsters, animals and mounts with skeletons of their own: own actions, attacks, events, paired animations, facial shapes |
 | [machines](docs/machines.md) | Tanks, catapults, gates: every part collides and follows the imported animation |
 | [prop_rigs](docs/prop-rigs.md) | Gives ordinary scene props an animated skeleton without using up an agent |
+| [limits](docs/limits.md) | Raises limits of the engine: skeletons with up to 255 bones instead of 64 |
 
 ## Install
 

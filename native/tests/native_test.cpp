@@ -8,6 +8,7 @@
 #include <cwchar>
 #include <string>
 
+#include "hooks.h"
 #include "imports.h"
 #include "symbols.h"
 
@@ -22,6 +23,11 @@ struct Sample : SampleBase {
 Sample sample_global{};
 __declspec(noinline) int overloaded(int x) { return x + sample_global.number; }
 __declspec(noinline) int overloaded(double x) { return int(x) - sample_global.number; }
+// 被挂钩的函数。volatile 让编译器保留完整的函数体
+volatile int hundred[] = {10, 20, 30};
+__declspec(noinline) int __cdecl plus_three(int x) { volatile int y = x; y = y + 1; y = y + 2; return y; }
+__declspec(noinline) int __cdecl from_table(int x) { return hundred[1] + hundred[0] * (x - 1); }
+__declspec(noinline) int __cdecl busy_target(int x) { volatile int y = x; y = y + 5; return y; }
 // 每次都重新读取导入表，编译器不会把地址留在寄存器里
 __declspec(noinline) DWORD tick_now() { return GetTickCount(); }
 
@@ -34,6 +40,14 @@ void check(bool ok, const char* what) {
 }
 
 DWORD WINAPI fake_tick() { return 12345; }
+
+using Number = int(__cdecl*)(int);
+Number before_first = nullptr, before_second = nullptr, before_table = nullptr;
+int __cdecl first_hook(int x) { return before_first(x) * 10; }
+int __cdecl second_hook(int x) { return before_second(x) + 1; }
+int __cdecl table_hook(int x) { return -before_table(x); }
+Number before_busy = nullptr;
+int __cdecl busy_hook(int x) { return -before_busy(x); }
 
 void symbol_lookup() {
     std::string error;
@@ -66,6 +80,40 @@ void import_replacement() {
     check(find_import(GetModuleHandleW(nullptr), "luaL_openlibs").slot == nullptr, "a function that is not imported");
 }
 
+void function_hooks() {
+    Number volatile plus = plus_three, table = from_table;
+    check(plus(4) == 7 && table(2) == 30, "the functions work before the hook");
+    check(!hooks::add(reinterpret_cast<void*>(plus), reinterpret_cast<void*>(&first_hook), reinterpret_cast<void**>(&before_first)), "a function is hooked");
+    check(plus(4) == 70, "the hook runs and reaches the original");
+    check(!hooks::add(reinterpret_cast<void*>(plus), reinterpret_cast<void*>(&second_hook), reinterpret_cast<void**>(&before_second)), "a second plugin hooks the same function");
+    check(plus(4) == 71, "the later hook runs first and reaches the earlier one");
+    check(!hooks::add(reinterpret_cast<void*>(table), reinterpret_cast<void*>(&table_hook), reinterpret_cast<void**>(&before_table)) && table(2) == -30,
+          "instructions that refer to nearby data still work after they were moved");
+
+    const unsigned char too_short[] = {0x33, 0xC0, 0xC3, 0xCC, 0xCC, 0xCC};       // xor eax, eax; ret
+    const unsigned char branches[] = {0x85, 0xC9, 0x74, 0x05, 0x33, 0xC0, 0xC3};  // test ecx, ecx; je
+    check(hooks::whole_instructions(too_short, 5) == 0 && hooks::whole_instructions(branches, 5) == 0, "functions that cannot be moved are refused");
+    void* unused = nullptr;
+    check(hooks::add(const_cast<unsigned char*>(too_short), reinterpret_cast<void*>(&first_hook), &unused) != nullptr && !unused, "a refusal gives a reason and changes nothing");
+
+    // 别的线程正在执行时换掉它
+    HANDLE worker = CreateThread(nullptr, 0, [](void*) -> DWORD {
+        Number volatile call = busy_target;
+        for (int i = 0; i < 20'000'000; ++i) {
+            int got = call(i);
+            if (got != i + 5 && got != -(i + 5)) return 1;
+        }
+        return 0;
+    }, nullptr, 0, nullptr);
+    Number volatile busy = busy_target;
+    const char* why = hooks::add(reinterpret_cast<void*>(busy), reinterpret_cast<void*>(&busy_hook), reinterpret_cast<void**>(&before_busy));
+    DWORD bad = 1;
+    WaitForSingleObject(worker, 60'000);
+    GetExitCodeThread(worker, &bad);
+    CloseHandle(worker);
+    check(!why && !bad && busy(1) == -6, "a function can be hooked while another thread runs it");
+}
+
 void forwarding() {
     wchar_t used[MAX_PATH], own[MAX_PATH];
     GetModuleFileNameW(GetModuleHandleW(L"winhttp.dll"), used, MAX_PATH);
@@ -88,6 +136,7 @@ void forwarding() {
 int main() {
     symbol_lookup();
     import_replacement();
+    function_hooks();
     forwarding();
     std::printf("%d failed\n", failures);
     return failures != 0;

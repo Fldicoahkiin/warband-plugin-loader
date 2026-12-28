@@ -3,10 +3,13 @@
 // 函数。决定加载哪些插件、按什么顺序的仍然是 Lua 加载器。
 #include <windows.h>
 
+#include <fstream>
+#include <iterator>
 #include <map>
 #include <string>
 
 #include "forwards.h"
+#include "hooks.h"
 #include "imports.h"
 #include "plugin_host.h"
 #include "symbols.h"
@@ -59,6 +62,7 @@ const PluginHost host = {
     [](const char* type, const char* member) { return with_symbols() ? symbols::offset(type, member) : -1; },
     [](const char* type) { return with_symbols() ? symbols::size(type) : -1; },
     [](const char* name) { return reinterpret_cast<void*>(GetProcAddress(lua_library, name)); },
+    hooks::add,
 };
 
 // 插件只能从 plugins/<id>/ 里载入，id 不能带路径
@@ -93,12 +97,91 @@ HMODULE load(const std::string& id, std::string& error) {
     return loaded[id] = library;
 }
 
+// 早期阶段：载入资源以前。loader/early.lua 决定打开哪些插件
+std::map<std::string, std::string> early_errors;
+struct {
+    lua_State*(__cdecl* create)();
+    void(__cdecl* close)(lua_State*);
+    int(__cdecl* load)(lua_State*, const char*, std::size_t, const char*);
+    int(__cdecl* call)(lua_State*, int, int, int);
+} own_lua;
+
+int __cdecl open_early(lua_State* L) {
+    std::string id = lua.type(L, 1) == kLuaString ? lua.tolstring(L, 1, nullptr) : "", error;
+    if (!plain_id(id)) return 0;
+    if (HMODULE library = load(id, error)) {
+        auto start = reinterpret_cast<PluginEarly>(GetProcAddress(library, "plugin_early"));
+        const char* why = start ? start(&host) : "清单里写了 early，但 DLL 没有导出 plugin_early\nthe manifest says early, but the DLL does not export plugin_early";
+        if (why) error = !symbols_error.empty() ? symbols_error : why;
+    }
+    if (error.empty()) return 0;
+    early_errors[id] = error;
+    lua.pushstring(L, error.c_str());
+    return 1;
+}
+
+std::string read_file(const std::wstring& path) {
+    std::ifstream file(path, std::ios::binary);
+    return {std::istreambuf_iterator<char>(file), {}};
+}
+
+// { [文件夹名] = plugin.lua 的内容 }
+void push_manifests(lua_State* L, const std::wstring& plugins) {
+    lua.createtable(L, 0, 0);
+    WIN32_FIND_DATAW found;
+    HANDLE search = FindFirstFileW((plugins + L"*").c_str(), &found);
+    if (search == INVALID_HANDLE_VALUE) return;
+    do {
+        std::string text = read_file(plugins + found.cFileName + L"\\plugin.lua");
+        std::string id;
+        for (const wchar_t* c = found.cFileName; *c; ++c) id += *c < 128 ? char(*c) : '?';
+        if (text.empty() || !plain_id(id)) continue;
+        lua.pushstring(L, text.c_str());
+        lua.setfield(L, -2, id.c_str());
+    } while (FindNextFileW(search, &found));
+    FindClose(search);
+}
+
+void run_early() {
+    // WSE2 的 Lua 库不让这个单独的 Lua 读文件，所以内容都从这里交过去
+    const std::wstring plugins = game_folder() + L"plugins\\";
+    std::string script = read_file(plugins + L"loader\\early.lua");
+    lua_State* L = script.empty() ? nullptr : own_lua.create();
+    if (!L) return;
+    open_original(L);
+    if (own_lua.load(L, script.c_str(), script.size(), "=early.lua") == 0) {
+        lua.pushstring(L, read_file(plugins + L"loader\\order.lua").c_str());
+        lua.pushstring(L, read_file(plugins + L"plugins.txt").c_str());
+        push_manifests(L, plugins);
+        lua.pushcclosure(L, open_early, 0);
+        own_lua.call(L, 4, 1, 0);
+    }
+    // 栈顶是 early.lua 返回的记录，或者出错的原因
+    if (const char* log = lua.tolstring(L, -1, nullptr)) std::ofstream(plugins + L"early.log") << log << '\n';
+    own_lua.close(L);
+}
+
+// 引擎建立自己的主对象时调用 timeBeginPeriod，在主线程上，那时资源和窗口都还没有。steam_api 更合适，
+// 但它是延迟载入的，不在导入表里
+using BeginPeriod = UINT(WINAPI*)(UINT);
+BeginPeriod begin_original = nullptr;
+UINT WINAPI begin_period(UINT period) {
+    static bool ran = false;
+    if (!ran) {
+        ran = true;
+        run_early();
+    }
+    return begin_original(period);
+}
+
 // Lua：PLUGIN_NATIVE.open(id)，返回插件给出的值，失败时返回 nil 和原因
 int __cdecl open_plugin(lua_State* L) {
     const char* text = lua.type(L, 1) == kLuaString ? lua.tolstring(L, 1, nullptr) : "";
     std::string id = text, error;
     if (!plain_id(id)) {
         error = "插件 id 只能用小写字母、数字、下划线和短横线\na plugin id may contain lower case letters, digits, _ and -";
+    } else if (auto early = early_errors.find(id); early != early_errors.end()) {
+        error = early->second;
     } else if (HMODULE library = load(id, error)) {
         auto open = reinterpret_cast<PluginOpen>(GetProcAddress(library, "plugin_open"));
         if (!open) {
@@ -136,6 +219,16 @@ void attach_lua() {
     if (!lua.load(&host)) return;
     open_original = reinterpret_cast<OpenLibs>(*import.slot);
     replace_import(import, reinterpret_cast<void*>(&open_libs));
+
+    auto get = [](auto& slot, const char* name) {
+        slot = reinterpret_cast<std::remove_reference_t<decltype(slot)>>(GetProcAddress(lua_library, name));
+        return slot != nullptr;
+    };
+    Import timer = find_import(GetModuleHandleW(nullptr), "timeBeginPeriod");
+    if (timer.slot && get(own_lua.create, "luaL_newstate") && get(own_lua.close, "lua_close") && get(own_lua.load, "luaL_loadbuffer") && get(own_lua.call, "lua_pcall")) {
+        begin_original = reinterpret_cast<BeginPeriod>(*timer.slot);
+        replace_import(timer, reinterpret_cast<void*>(&begin_period));
+    }
 }
 
 }  // namespace

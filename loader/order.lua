@@ -50,6 +50,20 @@ local function sorted(set)
 	return out
 end
 
+-- plugins.txt 每行一个插件，+ 开 - 关，从上到下是玩家想要的顺序。“key F9”换掉打开插件菜单的按键
+function M.wanted(text)
+	local list, seen, key = {}, {}, nil
+	for line in text:gmatch("[^\r\n]+") do
+		key = line:match("^%s*key%s+(%w+)") or key
+		local sign, id = line:match("^%s*([%+%-])%s*([%w_%-]+)")
+		if id and not seen[id] then
+			seen[id] = true
+			list[#list + 1] = { id = id, on = sign == "+" }
+		end
+	end
+	return list, key
+end
+
 -- 清单里依赖的全部插件
 function M.needs(manifest) return sorted(each(manifest.requires)) end
 

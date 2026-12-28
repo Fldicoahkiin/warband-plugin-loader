@@ -8,6 +8,12 @@
 // 失败时返回说明文字，加载器会写进 plugins.log，并且不再加载这个插件。
 // 游戏重新加载 Lua 时会再次调用，DLL 本身只载入一次。
 //
+// 要在游戏载入资源以前就开始工作的插件，在清单里写 early = true，再导出一个函数：
+//
+//   extern "C" __declspec(dllexport) const char* plugin_early(const PluginHost* host);
+//
+// 它在主线程上只调用一次，这时引擎还没有初始化，只适合用 hook 换函数。失败时返回说明文字。
+//
 // 没有导出 plugin_open 的 DLL 也能用，加载器只负责载入它，plugin.native 是 true。
 #pragma once
 #include <cstddef>
@@ -28,10 +34,15 @@ struct PluginHost {
     int (*size)(const char* type);
     // 游戏正在使用的 Lua 库里的函数，例如 "lua_pushnumber"
     void* (*lua)(const char* name);
+    // version >= 2：把引擎函数 target 换成 replacement。几个插件可以换同一个，后来的先执行。
+    // 成功返回 nullptr，这时 *original 是排在前面的那一个，要继续执行原来的功能就调用它。
+    // 失败返回说明文字，引擎保持不变。换上以后到游戏退出都有效，每个函数只换一次。
+    const char* (*hook)(void* target, void* replacement, void** original);
 };
 typedef const char* (*PluginOpen)(const PluginHost*, lua_State*);
+typedef const char* (*PluginEarly)(const PluginHost*);
 }
-constexpr std::uint32_t kPluginHostVersion = 1;
+constexpr std::uint32_t kPluginHostVersion = 2;
 
 // 从 host 取出常用的 Lua 函数。用法：LuaApi lua; if (!lua.load(host)) return "...";
 struct LuaApi {
