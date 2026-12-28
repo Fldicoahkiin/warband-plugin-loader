@@ -448,6 +448,14 @@ local function connect()
 	if not name then return plugin.log("%s", plugin.say("管道的名字被别的程序占用，没有打开", "another program has taken the name of the pipe, not listening")) end
 	plugin.log("listening on %s", name)
 	native.on_frame(function()
+		-- 放在最前面：菜单打开的这一帧里，做到一半的点击也不能再往下走。这时不通知松开，免得菜单收到
+		local menu = menu_open()
+		local reason = menu and MENU_OPEN or busy and getTime() - since > LONGEST * 1000 and "this took too long and was given up"
+		if reason and (busy or #jobs > 0) then
+			jobs = {}
+			native.release(menu)
+			if busy then give_up(reason) end
+		end
 		local ok, why = pcall(function()
 			for _ = 1, 16 do
 				if busy then break end
@@ -466,12 +474,6 @@ local function connect()
 			end
 		end)
 		if not ok then plugin.log("%s", tostring(why)) end
-		local reason = busy and (menu_open() and MENU_OPEN or getTime() - since > LONGEST * 1000 and "this took too long and was given up")
-		if reason then
-			jobs = {}
-			native.release()
-			give_up(reason)
-		end
 		if native.player_acted() then playing = false end
 		native.freeze(playing and plugin.settings.wait and not busy and #jobs == 0)
 	end)

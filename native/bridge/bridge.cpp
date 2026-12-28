@@ -438,10 +438,11 @@ int __cdecl on_frame(lua_State* L) {
     return 0;
 }
 
-// release()，松开所有按键，把鼠标还给玩家
-int __cdecl release_all(lua_State*) {
+// release(悄悄地)，松开所有按键，把鼠标还给玩家。悄悄地松开时不通知窗口
+int __cdecl release_all(lua_State* L) {
+    const bool silent = lua.toboolean(L, 1) != 0;
     for (std::size_t i = 0; i < held.size(); ++i) {
-        if (held[i]) post_key(int(i), false);
+        if (held[i] && !silent) post_key(int(i), false);
     }
     held.fill(false);
     pointing = false;
