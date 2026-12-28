@@ -63,6 +63,16 @@ try {
     Pop-Location
     Check (-not (Compare-Object $first (Get-Hashes))) 'a relative path and a list in one word work too'
 
+    # 把游戏文件夹拖到 install.cmd 上，当前文件夹在别处
+    Push-Location $env:SystemRoot
+    Remove-Item -LiteralPath "$game\plugins\creatures" -Recurse -Force
+    '' | & "$root\install.cmd" $game Native Own | Out-Null
+    Check (-not (Compare-Object $first (Get-Hashes))) 'install.cmd finds its script from another folder'
+    Remove-Item -LiteralPath "$game\plugins\creatures" -Recurse -Force
+    'Own' | & "$root\install.cmd" $game | Out-Null
+    Check (-not (Compare-Object $first (Get-Hashes))) 'install.cmd asks for the module when only the folder is given'
+    Pop-Location
+
     # 解压在带方括号的文件夹里，和直接解压在游戏文件夹里
     $odd = Join-Path $game '[new] loader'
     New-Item -ItemType Directory $odd | Out-Null
