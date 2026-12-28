@@ -8,9 +8,10 @@
 |---|---|
 | 游戏 | 装好 WSE2 的战团 |
 | 插件加载器 | 按[安装说明](install.md)装到一个模组里 |
-| [oh-my-openbrf](https://github.com/zhangzhao-gg/openbrf_studio/releases) | 导入模型的工具，要带「导入带骨骼的模型」的版本 |
+| [oh-my-openbrf](https://github.com/zhangzhao-gg/openbrf_studio) | 导入模型的工具。发布版还没有「导入带骨骼的模型」，要[自己编译](#build-editor) |
 | 模型 | [Fox.glb](https://github.com/KhronosGroup/glTF-Sample-Assets/raw/main/Models/Fox/glTF-Binary/Fox.glb)，160 KB，可以自由使用和分发，需要署名 |
 
+- [准备 oh-my-openbrf](#build-editor)
 - [1. 复制一份模组](#step-1)
 - [2. 导入模型](#step-2)
 - [3. 检查导入结果](#step-3)
@@ -20,6 +21,19 @@
 - [7. 调受击范围](#step-7)
 - [换成自己的模型](#own-model)
 - [常见问题](#faq)
+
+<a id="build-editor"></a>
+## 准备 oh-my-openbrf
+
+「⋯」→「编辑与迁移」里有「导入带骨骼的模型…」的版本就能用，直接看第 1 步。没有的话，导入功能在 [PR 10](https://github.com/zhangzhao-gg/openbrf_studio/pull/10) 里，用 [Rust](https://rustup.rs) 编译这个分支：
+
+```powershell
+git clone -b rig-import https://github.com/zhangzhao-gg/openbrf_studio
+cd openbrf_studio
+cargo build --release --locked
+```
+
+程序是 `target\release\openbrf-studio.exe`，双击打开窗口，加参数就是命令行。
 
 <a id="step-1"></a>
 ## 1. 复制一份模组

@@ -8,6 +8,8 @@
 
 上面这些模型用的都是自己的骨架，不是套在人骨架上的：狐狸的模型有 22 根骨头，机器人有 49 根。它们由 [oh-my-openbrf](https://github.com/zhangzhao-gg/openbrf_studio) 从 GLB、FBX 直接导入，由这里的插件驱动。
 
+导入功能目前在 oh-my-openbrf 的 [PR 10](https://github.com/zhangzhao-gg/openbrf_studio/pull/10) 里，它的发布版还没有。要现在用，[自己编译这个分支](docs/tutorial.md#build-editor)。不导入模型的插件不需要它。
+
 ## 有什么
 
 - **一次启用多个插件。** 顺序和依赖自动排好，冲突、缺依赖、版本不够都会说明原因。一个插件出错不影响其他插件。

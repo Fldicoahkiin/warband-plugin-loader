@@ -8,6 +8,8 @@ A plugin system for *Mount & Blade: Warband* with [WSE2](https://www.wse2.com). 
 
 These models use their own skeletons instead of the human one: the fox model has 22 bones, the robot 49. They were imported straight from GLB and FBX files with [oh-my-openbrf](https://github.com/zhangzhao-gg/openbrf_studio) and are driven by the plugins here.
 
+The import is in [pull request 10](https://github.com/zhangzhao-gg/openbrf_studio/pull/10) of oh-my-openbrf and not in its releases yet. To use it now, [build that branch yourself](docs/en/tutorial.md#build-editor). Plugins that import no models do not need it.
+
 ## What you get
 
 - **Many plugins at once.** Order and dependencies are worked out for you. Conflicts, missing dependencies and wrong versions are explained. One failing plugin does not take the others down.

@@ -8,9 +8,10 @@ This turns a public fox model into a creature that walks, runs, carries a rider 
 |---|---|
 | Game | Warband with WSE2 installed |
 | Plugin loader | Installed into a module, see [Install](install.md) |
-| [oh-my-openbrf](https://github.com/zhangzhao-gg/openbrf_studio/releases) | The tool that imports the model. Use a version that has "Import rigged model…" |
+| [oh-my-openbrf](https://github.com/zhangzhao-gg/openbrf_studio) | The tool that imports the model. Its releases do not have "Import rigged model…" yet, so [build it yourself](#build-editor) |
 | Model | [Fox.glb](https://github.com/KhronosGroup/glTF-Sample-Assets/raw/main/Models/Fox/glTF-Binary/Fox.glb), 160 KB, free to use and share with attribution |
 
+- [Get oh-my-openbrf ready](#build-editor)
 - [1. Copy a module](#step-1)
 - [2. Import the model](#step-2)
 - [3. Check the result](#step-3)
@@ -20,6 +21,19 @@ This turns a public fox model into a creature that walks, runs, carries a rider 
 - [7. Adjust the hit capsules](#step-7)
 - [Use your own model](#own-model)
 - [Common problems](#faq)
+
+<a id="build-editor"></a>
+## Get oh-my-openbrf ready
+
+If "⋯" → "Edit and transfer" has "Import rigged model…", your version works and you can go to step 1. If not, the import is in [pull request 10](https://github.com/zhangzhao-gg/openbrf_studio/pull/10). Build that branch with [Rust](https://rustup.rs):
+
+```powershell
+git clone -b rig-import https://github.com/zhangzhao-gg/openbrf_studio
+cd openbrf_studio
+cargo build --release --locked
+```
+
+The program is `target\release\openbrf-studio.exe`. Double-click it for the window, or add arguments to use it as a command-line tool.
 
 <a id="step-1"></a>
 ## 1. Copy a module
