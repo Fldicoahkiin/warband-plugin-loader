@@ -48,6 +48,7 @@ Needs WSE2 1.1.5.7 or later, 64-bit or 32-bit. See the [install page](docs/en/in
 
 - Tested in single player only.
 - Imported creatures need the creatures plugin. Undo their import in oh-my-openbrf before you remove it.
+- After you undo an import or a merge, saves made with that content do not load until the same content is back. Saves from before it was added are not affected.
 - Skeletons of scene props do not collide. Use machines when something has to block people.
 
 ## Licence

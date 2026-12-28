@@ -37,7 +37,7 @@ The install script changes the places below. Running it again only updates them 
 
 This removes everything listed above. The loader stays while another module still uses it. Other plugins you installed and the plugin data of your saves are not deleted.
 
-The saves themselves were never changed, so they load both before and after removal. Troops and items you imported with oh-my-openbrf belong to the module, and removing the loader does not remove them. Creatures with skeletons of their own make the game crash without the plugins here, so undo their import in oh-my-openbrf first.
+The saves themselves were never changed, so they load both before and after removal. Troops and items you imported with oh-my-openbrf belong to the module, and removing the loader does not remove them. Creatures with skeletons of their own make the game crash without the plugins here, so undo their import in oh-my-openbrf first. After that, saves made with the imported content do not load until the same content is back.
 
 ## Troubleshooting
 
